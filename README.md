@@ -9,6 +9,12 @@ A 6-week men's fitness and faith challenge, built as a web app (installable to t
 - **Hosting:** Netlify, on the `dad-bod-challenge` subdomain.
 - **Email:** Resend (sign-in codes, reminder fallback, Sunday recap).
 
+## Email
+
+- **From:** `The 42 <hello@mail.madexmaker.com>` (domain verified in Resend)
+- **Reply-to:** `dadbod@madexmaker.com` (a Google Workspace inbox)
+- Set in `supabase/functions/_shared/email.ts`. Supabase sign-in emails use the same sender through Resend's SMTP.
+
 ## Layout
 
 | Path | What |
