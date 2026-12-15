@@ -8,7 +8,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:db": "bash supabase/tests/run.sh",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "preview:screens": "VITE_SUPABASE_URL=http://mock.supabase.test VITE_SUPABASE_ANON_KEY=x vite build && node scripts/preview.mjs preview"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
@@ -17,6 +18,7 @@
     "react-router-dom": "^7.18.7"
   },
   "devDependencies": {
+    "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",

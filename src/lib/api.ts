@@ -1,0 +1,391 @@
+// All server calls live here. Screens never talk to Supabase directly.
+import { createClient, type RealtimeChannel } from '@supabase/supabase-js';
+import type { Checkin } from './rules';
+
+const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+
+export const configured = Boolean(url && anonKey);
+export const supabase = createClient(url || 'http://localhost:54321', anonKey || 'missing-key', {
+  auth: { persistSession: true, autoRefreshToken: true },
+});
+
+/** Turn a server error into a short message for the screen. */
+export function messageOf(err: unknown): string {
+  if (!err) return '';
+  const m = (err as { message?: string }).message ?? String(err);
+  return m.replace(/^.*?ERROR:\s*/, '');
+}
+
+async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
+  const { data, error } = await supabase.rpc(fn, args);
+  if (error) throw new Error(messageOf(error));
+  return data as T;
+}
+
+// ---------------------------------------------------------------- auth
+
+export async function sendCode(email: string) {
+  const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+  if (error) throw new Error(messageOf(error));
+}
+
+export async function verifyCode(email: string, token: string) {
+  const { error } = await supabase.auth.verifyOtp({ email, token, type: 'email' });
+  if (error) throw new Error(messageOf(error));
+}
+
+export async function signOut() {
+  await supabase.auth.signOut();
+}
+
+export async function currentUser() {
+  const { data } = await supabase.auth.getUser();
+  return data.user;
+}
+
+// ---------------------------------------------------------------- context
+
+export interface Context {
+  startDate: string | null;
+  timeZone: string;
+  today: string;
+  isMember: boolean;
+  isAdmin: boolean;
+  isOwner: boolean;
+  squad: string | null;
+  squadName: string | null;
+  squadEmoji: string | null;
+  squadMen: number;
+  isCaptain: boolean;
+}
+
+export async function loadContext(): Promise<Context> {
+  const rows = await rpc<Record<string, unknown>[]>('my_context');
+  const r = rows[0];
+  return {
+    startDate: (r.start_date as string) ?? null,
+    timeZone: r.time_zone as string,
+    today: r.today as string,
+    isMember: Boolean(r.is_member),
+    isAdmin: Boolean(r.is_admin),
+    isOwner: Boolean(r.is_owner),
+    squad: (r.squad as string) ?? null,
+    squadName: (r.squad_name as string) ?? null,
+    squadEmoji: (r.squad_emoji as string) ?? null,
+    squadMen: Number(r.squad_men ?? 0),
+    isCaptain: Boolean(r.is_captain),
+  };
+}
+
+// ---------------------------------------------------------------- join and profile
+
+export interface JoinFields {
+  name: string;
+  email: string;
+  church: string;
+  age: number;
+  weight: number;
+  bodyFat: number | null;
+  goal: string;
+}
+
+export function join(f: JoinFields) {
+  return rpc<void>('join_challenge', {
+    p_name: f.name, p_email: f.email, p_church: f.church, p_age: f.age,
+    p_weight: f.weight, p_body_fat: f.bodyFat, p_goal: f.goal,
+  });
+}
+
+export interface Profile {
+  userId: string;
+  name: string;
+  church: string;
+  goal: string | null;
+  squad: string | null;
+}
+
+export async function myProfile(userId: string): Promise<Profile> {
+  const { data, error } = await supabase.from('members').select('*').eq('user_id', userId).single();
+  if (error) throw new Error(messageOf(error));
+  return { userId: data.user_id, name: data.name, church: data.church, goal: data.goal, squad: data.squad };
+}
+
+export async function updateGoal(userId: string, goal: string) {
+  const { error } = await supabase.from('members').update({ goal: goal.trim() || null }).eq('user_id', userId);
+  if (error) throw new Error(messageOf(error));
+}
+
+// ---------------------------------------------------------------- check-ins
+
+interface CheckinRow {
+  user_id: string;
+  date: string;
+  day: number;
+  squad: string | null;
+  reps: Record<string, boolean>;
+  fuel: Record<string, boolean> | null;
+  word: boolean | null;
+  feel: string | null;
+  note: string | null;
+  reps_at?: string | null;
+  counts: boolean;
+  posted_at: string;
+  updated_at?: string;
+}
+
+export interface StoredCheckin extends Checkin {
+  counts: boolean;
+}
+
+function toCheckin(r: CheckinRow): StoredCheckin {
+  return {
+    userId: r.user_id,
+    date: r.date,
+    day: r.day,
+    squad: r.squad,
+    reps: r.reps ?? {},
+    fuel: r.fuel ?? {},
+    word: Boolean(r.word),
+    feel: r.feel,
+    note: r.note,
+    repsAt: r.reps_at ? Date.parse(r.reps_at) : null,
+    postedAt: Date.parse(r.posted_at),
+    counts: r.counts,
+  };
+}
+
+export async function myCheckins(userId: string): Promise<StoredCheckin[]> {
+  const { data, error } = await supabase.from('checkins').select('*').eq('user_id', userId).order('day');
+  if (error) throw new Error(messageOf(error));
+  return (data as CheckinRow[]).map(toCheckin);
+}
+
+export interface CheckinInput {
+  reps: Record<string, boolean>;
+  fuel: Record<string, boolean>;
+  word: boolean;
+  feel: string;
+  note: string;
+}
+
+export async function postCheckin(c: CheckinInput): Promise<StoredCheckin> {
+  const row = await rpc<CheckinRow>('post_checkin', {
+    p_reps: c.reps, p_fuel: c.fuel, p_word: c.word, p_feel: c.feel, p_note: c.note,
+  });
+  return toCheckin(row);
+}
+
+// ---------------------------------------------------------------- squad
+
+export interface FeedItem {
+  userId: string;
+  name: string;
+  date: string;
+  day: number;
+  reps: Record<string, boolean>;
+  fuel: Record<string, boolean> | null; // null when hidden from the viewer
+  word: boolean | null;
+  feel: string | null;
+  note: string | null;
+  counts: boolean;
+  updatedAt: number;
+}
+
+export async function squadFeed(letter: string): Promise<FeedItem[]> {
+  const rows = await rpc<(CheckinRow & { name: string })[]>('squad_feed', { p_letter: letter, p_limit: 40 });
+  return rows.map((r) => ({
+    userId: r.user_id, name: r.name, date: r.date, day: r.day, reps: r.reps ?? {},
+    fuel: r.fuel, word: r.word, feel: r.feel, note: r.note, counts: r.counts,
+    updatedAt: Date.parse(r.updated_at ?? r.posted_at),
+  }));
+}
+
+export interface BoardRow {
+  userId: string;
+  name: string;
+  church: string;
+  goal: string | null;
+  isCaptain: boolean;
+  hits: number;
+  streak: number;
+  hitToday: boolean;
+  outOfTheMoney: boolean;
+  misses: number | null; // Captain, admins and self only
+  totalReps: number | null;
+}
+
+export async function squadBoard(letter: string): Promise<BoardRow[]> {
+  const rows = await rpc<Record<string, unknown>[]>('squad_board', { p_letter: letter });
+  return rows.map((r) => ({
+    userId: r.user_id as string, name: r.name as string, church: r.church as string,
+    goal: (r.goal as string) ?? null, isCaptain: Boolean(r.is_captain),
+    hits: Number(r.hits), streak: Number(r.streak), hitToday: Boolean(r.hit_today),
+    outOfTheMoney: Boolean(r.out_of_the_money),
+    misses: r.misses == null ? null : Number(r.misses),
+    totalReps: r.total_reps == null ? null : Number(r.total_reps),
+  }));
+}
+
+export interface Comment {
+  id: string;
+  toUser: string;
+  date: string;
+  byUser: string;
+  text: string;
+  at: number;
+}
+
+export async function squadComments(letter: string): Promise<Comment[]> {
+  const { data, error } = await supabase.from('comments').select('*').eq('squad', letter).order('at');
+  if (error) throw new Error(messageOf(error));
+  return data.map((c) => ({ id: c.id, toUser: c.to_user, date: c.date, byUser: c.by_user, text: c.text, at: Date.parse(c.at) }));
+}
+
+export async function addComment(toUser: string, date: string, byUser: string, text: string) {
+  const { error } = await supabase.from('comments').insert({ to_user: toUser, date, by_user: byUser, text: text.trim(), squad: '' });
+  if (error) throw new Error(messageOf(error));
+}
+
+export async function deleteComment(id: string) {
+  const { error } = await supabase.from('comments').delete().eq('id', id);
+  if (error) throw new Error(messageOf(error));
+}
+
+/** Live updates for a squad's feed and comments. Returns an unsubscribe function. */
+export function watchSquad(letter: string, onChange: () => void): () => void {
+  const ch: RealtimeChannel = supabase
+    .channel(`squad-${letter}`)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'comments', filter: `squad=eq.${letter}` }, onChange)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'checkins', filter: `squad=eq.${letter}` }, onChange)
+    .subscribe();
+  return () => {
+    supabase.removeChannel(ch);
+  };
+}
+
+export const setSquadName = (name: string) => rpc<void>('set_squad_name', { p_name: name });
+export const setSquadEmoji = (emoji: string | null) => rpc<void>('set_squad_emoji', { p_emoji: emoji });
+
+export async function takenEmojis(): Promise<Map<string, string>> {
+  const rows = await rpc<{ letter: string; emoji: string }[]>('taken_emojis');
+  return new Map(rows.map((r) => [r.emoji, r.letter]));
+}
+
+// ---------------------------------------------------------------- leaderboards
+
+export interface IndividualRow {
+  rank: number;
+  userId: string;
+  name: string;
+  church: string;
+  squad: string | null;
+  points: number;
+  hits: number;
+  streak: number;
+}
+
+export async function leaderboardIndividuals(): Promise<IndividualRow[]> {
+  const rows = await rpc<Record<string, unknown>[]>('leaderboard_individuals');
+  return rows.map((r) => ({
+    rank: Number(r.rank), userId: r.user_id as string, name: r.name as string, church: r.church as string,
+    squad: (r.squad as string) ?? null, points: Number(r.points), hits: Number(r.hits), streak: Number(r.streak),
+  }));
+}
+
+export interface SquadRow {
+  rank: number;
+  letter: string;
+  name: string | null;
+  emoji: string | null;
+  men: number;
+  total: number;
+  score: number;
+}
+
+export async function leaderboardSquads(): Promise<SquadRow[]> {
+  const rows = await rpc<Record<string, unknown>[]>('leaderboard_squads');
+  return rows.map((r) => ({
+    rank: Number(r.rank), letter: r.letter as string, name: (r.name as string) ?? null,
+    emoji: (r.emoji as string) ?? null, men: Number(r.men), total: Number(r.total), score: Number(r.score),
+  }));
+}
+
+// ---------------------------------------------------------------- settings
+
+export async function getMuted(userId: string): Promise<string[]> {
+  const { data, error } = await supabase.from('notification_prefs').select('muted').eq('user_id', userId).maybeSingle();
+  if (error) throw new Error(messageOf(error));
+  return data?.muted ?? [];
+}
+
+export async function setMuted(userId: string, muted: string[]) {
+  const { error } = await supabase
+    .from('notification_prefs')
+    .upsert({ user_id: userId, muted, updated_at: new Date().toISOString() });
+  if (error) throw new Error(messageOf(error));
+}
+
+// ---------------------------------------------------------------- admin
+
+export interface RosterRow {
+  userId: string;
+  name: string;
+  church: string;
+  goal: string | null;
+  squad: string | null;
+  isCaptain: boolean;
+  isAdmin: boolean;
+  email: string | null;
+  age: number | null;
+  weight: number | null;
+  bodyFat: number | null;
+  hits: number;
+  misses: number;
+  streak: number;
+  points: number;
+  outOfTheMoney: boolean;
+}
+
+export async function adminRoster(): Promise<RosterRow[]> {
+  const rows = await rpc<Record<string, unknown>[]>('admin_roster');
+  const num = (v: unknown) => (v == null ? null : Number(v));
+  return rows.map((r) => ({
+    userId: r.user_id as string, name: r.name as string, church: r.church as string,
+    goal: (r.goal as string) ?? null, squad: (r.squad as string) ?? null,
+    isCaptain: Boolean(r.is_captain), isAdmin: Boolean(r.is_admin),
+    email: (r.email as string) ?? null, age: num(r.age), weight: num(r.weight), bodyFat: num(r.body_fat),
+    hits: Number(r.hits), misses: Number(r.misses), streak: Number(r.streak), points: Number(r.points),
+    outOfTheMoney: Boolean(r.out_of_the_money),
+  }));
+}
+
+export const setStartDate = (date: string) => rpc<void>('set_start_date', { p_date: date });
+export const assignSquad = (userId: string, letter: string | null) =>
+  rpc<string | null>('assign_squad', { p_user: userId, p_letter: letter });
+export const setCaptain = (letter: string, userId: string | null) =>
+  rpc<void>('set_captain', { p_letter: letter, p_user: userId });
+
+export interface AdminEntry {
+  userId: string | null;
+  email: string;
+  isOwner: boolean;
+  pending: boolean;
+}
+
+export async function listAdmins(): Promise<AdminEntry[]> {
+  const rows = await rpc<Record<string, unknown>[]>('list_admins');
+  return rows.map((r) => ({
+    userId: (r.user_id as string) ?? null, email: r.email as string,
+    isOwner: Boolean(r.is_owner), pending: Boolean(r.pending),
+  }));
+}
+
+export const addAdmin = (email: string) => rpc<string>('add_admin', { p_email: email });
+export const removeAdmin = (userId: string) => rpc<void>('remove_admin', { p_user: userId });
+
+export async function allSquads(): Promise<{ letter: string; name: string | null; emoji: string | null; captain: string | null }[]> {
+  const { data, error } = await supabase.from('squads').select('letter,name,emoji,captain').order('letter');
+  if (error) throw new Error(messageOf(error));
+  return data;
+}

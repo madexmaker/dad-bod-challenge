@@ -233,4 +233,20 @@ select t.ok(not exists (
   where p.proname like 'leaderboard%' and a in ('fuel', 'word', 'reps')
 ), 'leaderboards never expose disciplines');
 
+
+-- ---------------------------------------------------------------- join and context
+insert into auth.users values (t.uid('40'), 'new@example.test');
+select t.as_user('40');
+select t.ok((select not is_member and not is_admin from my_context()), 'a new sign-in is not a member yet');
+select t.fails($$select join_challenge('New Guy', 'new@example.test', 'Grace', 17, 200)$$, 'under 18 is refused');
+select t.ok((select count(*) from members where user_id = t.uid('40')) = 0, 'a refused join leaves no half-made profile');
+select join_challenge('New Guy', 'NEW@example.test', 'Grace', 35, 200, null, 'Pray with my kids daily');
+select t.ok((select is_member and squad is null from my_context()), 'join creates the member without a squad');
+select t.ok((select email = 'new@example.test' from intake where user_id = t.uid('40')), 'join stores private stats, email lowercased');
+select t.fails($$select join_challenge('Again', 'new@example.test', 'Grace', 35, 200)$$, 'cannot join twice');
+select t.as_db();
+select t.as_user('11');
+select t.ok((select is_captain and squad = 'A' and squad_men = 5 from my_context()), 'my_context knows the Captain and his squad');
+select t.as_db();
+
 \echo 'all SQL checks done'

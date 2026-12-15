@@ -1,0 +1,190 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  addAdmin, adminRoster, allSquads, assignSquad, listAdmins, removeAdmin, setCaptain, setStartDate,
+  type AdminEntry, type Context, type RosterRow,
+} from '../lib/api';
+import { ErrorLine, formatDate, Loading, squadLabel } from '../ui';
+
+const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+
+interface SquadInfo { letter: string; name: string | null; emoji: string | null; captain: string | null }
+
+export function Admin({ ctx, onChanged }: { ctx: Context; onChanged: () => void }) {
+  const [roster, setRoster] = useState<RosterRow[] | null>(null);
+  const [squads, setSquads] = useState<SquadInfo[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      const [r, s] = await Promise.all([adminRoster(), allSquads()]);
+      setRoster(r);
+      setSquads(s);
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  }, []);
+  useEffect(() => { load(); }, [load]);
+
+  const counts = useMemo(() => {
+    const m = new Map<string, number>();
+    roster?.forEach((r) => r.squad && m.set(r.squad, (m.get(r.squad) ?? 0) + 1));
+    return m;
+  }, [roster]);
+  const active = squads.filter((s) => (counts.get(s.letter) ?? 0) > 0);
+  const nextLetter = LETTERS.find((l) => !counts.get(l));
+
+  async function run(fn: () => Promise<unknown>, done?: string) {
+    setError(null);
+    setNote(null);
+    try {
+      await fn();
+      if (done) setNote(done);
+      await load();
+      onChanged();
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  }
+
+  if (!roster) return <main><ErrorLine error={error} /><Loading /></main>;
+  const unassigned = roster.filter((r) => !r.squad).length;
+
+  return (
+    <main>
+      <h2>Admin</h2>
+      <ErrorLine error={error} />
+      {note && <p className="ok">{note}</p>}
+
+      <DayOne current={ctx.startDate} onSave={(d) => run(() => setStartDate(d), `Day 1 is ${formatDate(d)}.`)} />
+
+      <h3>Squads</h3>
+      {active.length === 0 && <p className="muted">No squads yet. Pick "New squad" next to a man below.</p>}
+      <div className="squad-cards">
+        {active.map((s) => {
+          const men = roster.filter((r) => r.squad === s.letter);
+          const n = men.length;
+          return (
+            <div key={s.letter} className="card" style={{ margin: 0 }}>
+              <b>{squadLabel(s.letter, s.name, s.emoji)}</b>
+              <div className="small muted">Squad {s.letter} · {n} of 5 men · {n >= 5 ? 'full' : n >= 3 ? 'live' : 'forming'}</div>
+              <label className="field small" style={{ margin: '8px 0 0' }}><span>Captain</span>
+                <select value={s.captain ?? ''} onChange={(e) => run(() => setCaptain(s.letter, e.target.value || null), 'Captain set.')}>
+                  <option value="">None yet</option>
+                  {men.map((m) => <option key={m.userId} value={m.userId}>{m.name}</option>)}
+                </select>
+              </label>
+            </div>
+          );
+        })}
+      </div>
+
+      <h3>All men ({roster.length})</h3>
+      {unassigned > 0 && <div className="card warn">{unassigned} {unassigned === 1 ? 'man needs' : 'men need'} a squad.</div>}
+      <div className="scroll-x">
+        <table className="admin-table">
+          <thead>
+            <tr><th>Name</th><th>Squad</th><th>Email</th><th>Age</th><th>Lbs</th><th>BF%</th><th>Hits</th><th>Misses</th><th>Pts</th><th>Status</th></tr>
+          </thead>
+          <tbody>
+            {roster.map((r) => (
+              <tr key={r.userId}>
+                <td><b>{r.name}</b>{r.isCaptain && ' (Captain)'}{r.isAdmin && ' (Admin)'}<div className="small muted">{r.church}</div></td>
+                <td>
+                  <select value={r.squad ?? ''} aria-label={`Squad for ${r.name}`}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      run(() => assignSquad(r.userId, v === '' ? null : v), v === 'NEW' ? 'New squad created.' : 'Moved.');
+                    }}>
+                    <option value="">No squad</option>
+                    {active.map((s) => {
+                      const full = (counts.get(s.letter) ?? 0) >= 5 && r.squad !== s.letter;
+                      return <option key={s.letter} value={s.letter} disabled={full}>Squad {s.letter}{s.name ? ` (${s.name})` : ''}{full ? ', full' : ''}</option>;
+                    })}
+                    {nextLetter && <option value="NEW">New squad ({nextLetter})</option>}
+                  </select>
+                </td>
+                <td className="small">{r.email}</td>
+                <td>{r.age ?? ''}</td>
+                <td>{r.weight ?? ''}</td>
+                <td>{r.bodyFat ?? ''}</td>
+                <td>{r.hits}</td>
+                <td>{r.misses}</td>
+                <td>{r.points}</td>
+                <td>{r.outOfTheMoney ? <span className="pill out">Out</span> : <span className="pill">On track</span>}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <button className="btn secondary" style={{ marginTop: 12 }} onClick={async () => {
+        const emails = roster.map((r) => r.email).filter(Boolean).join(', ');
+        await navigator.clipboard.writeText(emails);
+        setNote(`Copied ${roster.filter((r) => r.email).length} emails.`);
+      }}>Copy all emails</button>
+
+      <Admins isOwner={ctx.isOwner} />
+    </main>
+  );
+}
+
+function DayOne({ current, onSave }: { current: string | null; onSave: (d: string) => void }) {
+  const [date, setDate] = useState(current ?? '');
+  return (
+    <div className="card">
+      <label className="field" style={{ marginTop: 0 }}><span>Day 1</span>
+        <div className="row">
+          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+          <button className="btn small" disabled={!date || date === current} onClick={() => onSave(date)}>Save</button>
+        </div>
+      </label>
+      {!current && <p className="helper">The challenge doesn't open to the men until Day 1 is set.</p>}
+    </div>
+  );
+}
+
+function Admins({ isOwner }: { isOwner: boolean }) {
+  const [list, setList] = useState<AdminEntry[] | null>(null);
+  const [email, setEmail] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const load = () => listAdmins().then(setList).catch((e) => setError((e as Error).message));
+  useEffect(() => { load(); }, []);
+
+  async function add(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    try {
+      await addAdmin(email.trim());
+      setEmail('');
+      load();
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  }
+
+  return (
+    <>
+      <h3>Admins</h3>
+      <ErrorLine error={error} />
+      {!list ? <Loading /> : (
+        <div className="card">
+          {list.map((a) => (
+            <div key={a.email} className="spread" style={{ padding: '6px 0' }}>
+              <span>{a.email} {a.isOwner && <span className="pill gold">Owner</span>} {a.pending && <span className="pill">Invited</span>}</span>
+              {isOwner && !a.isOwner && a.userId && (
+                <button className="linkbtn" onClick={async () => { await removeAdmin(a.userId!); load(); }}>Remove</button>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+      {isOwner && (
+        <form onSubmit={add} className="row">
+          <input type="email" placeholder="New admin's email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <button className="btn small" disabled={!email.trim()}>Add</button>
+        </form>
+      )}
+      {isOwner && <p className="helper">If they haven't signed in yet, they become an admin the first time they do.</p>}
+    </>
+  );
+}

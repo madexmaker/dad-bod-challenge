@@ -1,0 +1,146 @@
+import { useEffect, useMemo, useState } from 'react';
+import { COPY, NOTIFICATIONS } from '../content/copy';
+import { HITS_TO_KEEP_100 } from '../content/program';
+import { getMuted, setMuted, signOut, updateGoal, type StoredCheckin } from '../lib/api';
+import { activeFuel, computeStats } from '../lib/rules';
+import { ErrorLine, Loading } from '../ui';
+
+interface Props {
+  userId: string;
+  today: string;
+  startDate: string | null;
+  timeZone: string;
+  checkins: StoredCheckin[];
+  goal: string | null;
+  onGoalSaved: (goal: string) => void;
+}
+
+export function Me({ userId, today, startDate, timeZone, checkins, goal, onGoalSaved }: Props) {
+  const [settings, setSettings] = useState(false);
+  const s = useMemo(() => computeStats(checkins, startDate, today, timeZone), [checkins, startDate, today, timeZone]);
+
+  // His own progress across every discipline. Only he and the admins see this.
+  const discipline = useMemo(() => {
+    let fuelKept = 0, fuelPossible = 0, words = 0;
+    for (const c of checkins) {
+      const active = activeFuel(c.day);
+      fuelPossible += active.length;
+      fuelKept += active.filter((k) => c.fuel[k]).length;
+      if (c.word) words++;
+    }
+    return { fuelKept, fuelPossible, words, posted: checkins.length };
+  }, [checkins]);
+
+  if (settings) return <Settings userId={userId} onBack={() => setSettings(false)} />;
+
+  const status = s.outOfTheMoney ? COPY.me.out : s.hits >= HITS_TO_KEEP_100 ? COPY.me.kept : COPY.me.onTrack(HITS_TO_KEEP_100 - s.hits);
+
+  return (
+    <main>
+      <div className="spread">
+        <h2>Me</h2>
+        <button className="btn secondary small" onClick={() => setSettings(true)}>Settings</button>
+      </div>
+      <div className={`card${s.outOfTheMoney ? ' warn' : ''}`}><b>{status}</b></div>
+
+      <div className="tiles">
+        <div className="tile"><div className="big">{s.hits}<span className="small muted">/36</span></div><div className="lbl">hits</div></div>
+        <div className="tile"><div className="big">{s.missesLeft}</div><div className="lbl">misses left</div></div>
+        <div className="tile"><div className="big">{s.streak}</div><div className="lbl">day streak</div></div>
+        <div className="tile"><div className="big">{s.totalReps.toLocaleString()}</div><div className="lbl">total reps</div></div>
+      </div>
+
+      <h3>42 days</h3>
+      <div className="grid42" aria-label="Your 42 days">
+        {s.grid.map((cell, i) => (
+          <span key={i} className={cell === 'hit' || cell === 'today-hit' ? `hit${cell === 'today-hit' ? ' today' : ''}` : cell === 'miss' ? 'miss' : cell === 'today' ? 'today' : ''}
+            title={`Day ${i + 1}: ${cell.replace('today-hit', 'today, hit')}`}>{i + 1}</span>
+        ))}
+      </div>
+
+      <h3>Every discipline</h3>
+      <div className="card small">
+        <div className="spread"><span>Check-ins posted</span><b>{discipline.posted}</b></div>
+        <div className="spread"><span>Fuel rules kept</span><b>{discipline.fuelKept} of {discipline.fuelPossible}</b></div>
+        <div className="spread"><span>Chapters read</span><b>{discipline.words}</b></div>
+        <p className="helper">Only you and the admins see this. Your squad sees your total points.</p>
+      </div>
+
+      <GoalEditor userId={userId} goal={goal} onSaved={onGoalSaved} />
+    </main>
+  );
+}
+
+function GoalEditor({ userId, goal, onSaved }: { userId: string; goal: string | null; onSaved: (g: string) => void }) {
+  const [value, setValue] = useState(goal ?? '');
+  const [msg, setMsg] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    try {
+      await updateGoal(userId, value);
+      onSaved(value.trim());
+      setMsg('Saved.');
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  }
+  return (
+    <form onSubmit={save}>
+      <label className="field"><span>Stretch goal</span>
+        <div className="row">
+          <input type="text" maxLength={80} value={value} onChange={(e) => { setValue(e.target.value); setMsg(null); }} />
+          <button className="btn small">Save</button>
+        </div>
+      </label>
+      {msg && <p className="ok">{msg}</p>}
+      <ErrorLine error={error} />
+    </form>
+  );
+}
+
+function Settings({ userId, onBack }: { userId: string; onBack: () => void }) {
+  const [muted, setMutedState] = useState<string[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => { getMuted(userId).then(setMutedState).catch((e) => setError((e as Error).message)); }, [userId]);
+
+  async function toggle(key: string) {
+    if (!muted) return;
+    const next = muted.includes(key) ? muted.filter((k) => k !== key) : [...muted, key];
+    setMutedState(next);
+    try {
+      await setMuted(userId, next);
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  }
+
+  return (
+    <main>
+      <div className="spread"><h2>Settings</h2><button className="linkbtn" onClick={onBack}>Back</button></div>
+      <h3>Notifications</h3>
+      <p className="sub small">Mute anything except the last call.</p>
+      <ErrorLine error={error} />
+      {!muted ? <Loading /> : NOTIFICATIONS.map((n) => {
+        const on = n.locked || !muted.includes(n.key);
+        return (
+          <button key={n.key} type="button" className={`toggle${on ? ' on' : ''}`} aria-pressed={on} disabled={n.locked}
+            onClick={() => toggle(n.key)}>
+            <span className="box" aria-hidden>{on ? '✓' : ''}</span>
+            <span className="label">{n.label}<div className="small muted" style={{ fontWeight: 400 }}>{n.detail}</div></span>
+            <span className="tag">{n.locked ? 'Always on' : on ? 'On' : 'Muted'}</span>
+          </button>
+        );
+      })}
+
+      <h3>On your Home Screen</h3>
+      <div className="card small">
+        <p style={{ marginTop: 0 }}><b>iPhone:</b> open this site in Safari, tap the Share button, then <b>Add to Home Screen</b>. Open The 42 from there to get notifications.</p>
+        <p style={{ marginBottom: 0 }}><b>Android:</b> tap the menu in Chrome, then <b>Install app</b> or <b>Add to Home screen</b>.</p>
+      </div>
+
+      <button className="btn secondary" style={{ marginTop: 24 }} onClick={() => signOut()}>Sign out</button>
+    </main>
+  );
+}
