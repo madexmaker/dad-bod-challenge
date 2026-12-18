@@ -23,6 +23,8 @@
 - `20261218000100_lock_down_grants.sql` removes Supabase's default anon grants and TRUNCATE.
   Any new function in `public` must revoke execute from public and anon itself.
 
+- Edge Function `notify` deployed (v1, verify_jwt off; it checks NOTIFY_SECRET). Without VAPID keys it sends email only.
+
 ## Next
 2. Make the owner: run `insert into admin_invites (email, is_owner) values ('<owner email>', true);`
    before the owner first signs in. Then add TJ from the Admin screen.

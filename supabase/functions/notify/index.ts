@@ -15,7 +15,9 @@ import { deliver, type Email, type Outgoing, type PushSub } from '../_shared/not
 
 const env = (k: string) => Deno.env.get(k) ?? '';
 
-webpush.setVapidDetails(`mailto:${EMAIL_REPLY_TO}`, env('VAPID_PUBLIC_KEY'), env('VAPID_PRIVATE_KEY'));
+// Without push keys, everything goes by email.
+const pushReady = Boolean(env('VAPID_PUBLIC_KEY') && env('VAPID_PRIVATE_KEY'));
+if (pushReady) webpush.setVapidDetails(`mailto:${EMAIL_REPLY_TO}`, env('VAPID_PUBLIC_KEY'), env('VAPID_PRIVATE_KEY'));
 const db = createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false } });
 
 async function sendEmail(m: Email): Promise<boolean> {
@@ -42,6 +44,7 @@ Deno.serve(async (req) => {
 
   const summary = await deliver(items, {
     async subsFor(userId) {
+      if (!pushReady) return [];
       const { data } = await db.from('push_subscriptions').select('id, endpoint, p256dh, auth').eq('user_id', userId);
       return (data ?? []) as PushSub[];
     },
