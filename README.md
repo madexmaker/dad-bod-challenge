@@ -55,7 +55,8 @@ Squads name themselves and pick their emoji once they have 3 men.
 
 ## Logo
 
-The opening screen, sign-in page and header all show `public/logo.svg`. It's a placeholder.
-When the real logo is ready, save it over that file with the same name (square works best).
-For a PNG instead, change the `src` in `Logo` in `src/ui.tsx`. Replace `public/icon.svg`,
-`icon-192.png` and `icon-512.png` too, so the Home Screen icon matches.
+The mark is an interlocked 4 and 2, drawn from a sketch. `public/logo.svg` (gold strokes,
+no background) is used on the opening screen, the sign-in page and the header.
+`public/icon.svg`, `icon-192.png` and `icon-512.png` are the Home Screen icons: the same
+mark on the dark ground. To change the mark, edit the three polylines in both SVGs, then
+re-render the two PNGs at those exact sizes.
