@@ -441,7 +441,9 @@ export async function listAdmins(): Promise<AdminEntry[]> {
 }
 
 export const addAdmin = (email: string) => rpc<string>('add_admin', { p_email: email });
-export const removeAdmin = (userId: string) => rpc<void>('remove_admin', { p_user: userId });
+export const removeAdmin = (email: string) => rpc<void>('remove_admin_by_email', { p_email: email });
+export const changeAdmin = (oldEmail: string, newEmail: string) =>
+  rpc<string>('change_admin', { p_old_email: oldEmail, p_new_email: newEmail });
 
 export async function allSquads(): Promise<{ letter: string; name: string | null; emoji: string | null; captain: string | null }[]> {
   const { data, error } = await supabase.from('squads').select('letter,name,emoji,captain').order('letter');

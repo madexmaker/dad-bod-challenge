@@ -13,7 +13,7 @@
   - `supabase/setup/schedule.sql`: pg_cron job that calls the function every minute.
   - App: Settings has a "Turn on notifications" switch; `public/push-sw.js` shows them.
 - Decisions: one cohort, honor system, ESV via YouVersion, Pacific/Honolulu time zone,
-  owner = Mario, admins = Mario and TJ Gorum, recap Sundays 5:00 pm.
+  Super admin = Mario, admins = Mario and TJ Gorum, recap Sundays 5:00 pm.
 
 ## Live
 - Supabase project `the42` (ref `qrdpypcyxddtaijssywx`, us-west-2). All four migrations applied
@@ -26,8 +26,8 @@
 - Edge Function `notify` deployed (v1, verify_jwt off; it checks NOTIFY_SECRET). Without VAPID keys it sends email only.
 
 ## Next
-2. Make the owner: run `insert into admin_invites (email, is_owner) values ('<owner email>', true);`
-   before the owner first signs in. Then add TJ from the Admin screen.
+2. Make the Super admin: run `insert into admin_invites (email, is_owner) values ('<owner email>', true);`
+   before the Super admin first signs in. Then add TJ from the Admin screen.
 3. Auth: email OTP (6-digit code), custom SMTP through Resend (smtp.resend.com, port 465,
    user `resend`, a sending-only Resend key), sender `hello@mail.madexmaker.com`.
    Email template must show `{{ .Token }}` (the code), not only a magic link.

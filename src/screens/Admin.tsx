@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  addAdmin, adminRoster, allSquads, assignSquad, listAdmins, removeAdmin, setCaptain, setStartDate,
+  addAdmin, adminRoster, allSquads, assignSquad, changeAdmin, listAdmins, removeAdmin, setCaptain, setStartDate,
   type AdminEntry, type Context, type RosterRow,
 } from '../lib/api';
 import { ErrorLine, formatDate, Loading, squadLabel } from '../ui';
@@ -146,20 +146,32 @@ function DayOne({ current, onSave }: { current: string | null; onSave: (d: strin
 function Admins({ isOwner }: { isOwner: boolean }) {
   const [list, setList] = useState<AdminEntry[] | null>(null);
   const [email, setEmail] = useState('');
+  const [editing, setEditing] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const load = () => listAdmins().then(setList).catch((e) => setError((e as Error).message));
   useEffect(() => { load(); }, []);
 
-  async function add(e: React.FormEvent) {
-    e.preventDefault();
+  async function run(action: () => Promise<unknown>) {
     setError(null);
     try {
-      await addAdmin(email.trim());
-      setEmail('');
-      load();
+      await action();
+      return true;
     } catch (err) {
       setError((err as Error).message);
+      return false;
+    } finally {
+      load();
     }
+  }
+
+  async function add(e: React.FormEvent) {
+    e.preventDefault();
+    if (await run(() => addAdmin(email.trim()))) setEmail('');
+  }
+
+  async function remove(a: AdminEntry) {
+    const what = a.pending ? `Cancel the invite for ${a.email}?` : `Remove ${a.email} as an admin?`;
+    if (window.confirm(what)) await run(() => removeAdmin(a.email));
   }
 
   return (
@@ -168,11 +180,19 @@ function Admins({ isOwner }: { isOwner: boolean }) {
       <ErrorLine error={error} />
       {!list ? <Loading /> : (
         <div className="card">
-          {list.map((a) => (
-            <div key={a.email} className="spread" style={{ padding: '6px 0' }}>
-              <span>{a.email} {a.isOwner && <span className="pill gold">Owner</span>} {a.pending && <span className="pill">Invited</span>}</span>
-              {isOwner && !a.isOwner && a.userId && (
-                <button className="linkbtn" onClick={async () => { await removeAdmin(a.userId!); load(); }}>Remove</button>
+          {list.map((a) => editing === a.email ? (
+            <ChangeAdmin key={a.email} entry={a} onCancel={() => setEditing(null)}
+              onSave={async (next) => { if (await run(() => changeAdmin(a.email, next))) setEditing(null); }} />
+          ) : (
+            <div key={a.email} className="spread" style={{ padding: '6px 0', gap: 8 }}>
+              <span style={{ overflowWrap: 'anywhere' }}>
+                {a.email} {a.isOwner && <span className="pill gold">Super admin</span>} {a.pending && <span className="pill">Invited</span>}
+              </span>
+              {isOwner && !a.isOwner && (
+                <span className="row" style={{ gap: 14 }}>
+                  <button className="linkbtn" onClick={() => setEditing(a.email)}>Change</button>
+                  <button className="linkbtn" onClick={() => remove(a)}>Remove</button>
+                </span>
               )}
             </div>
           ))}
@@ -184,7 +204,21 @@ function Admins({ isOwner }: { isOwner: boolean }) {
           <button className="btn small" disabled={!email.trim()}>Add</button>
         </form>
       )}
-      {isOwner && <p className="helper">If they haven't signed in yet, they become an admin the first time they do.</p>}
+      {isOwner && <p className="helper">If they haven't signed in yet, they become an admin the first time they do. Change swaps in a new email, for a typo or a new person.</p>}
     </>
+  );
+}
+
+function ChangeAdmin({ entry, onSave, onCancel }: { entry: AdminEntry; onSave: (email: string) => void; onCancel: () => void }) {
+  const [next, setNext] = useState(entry.email);
+  const changed = next.trim() !== '' && next.trim().toLowerCase() !== entry.email;
+  return (
+    <form className="row" style={{ padding: '6px 0', flexWrap: 'wrap' }}
+      onSubmit={(e) => { e.preventDefault(); if (changed) onSave(next.trim()); }}>
+      <input type="email" aria-label={`New email for ${entry.email}`} value={next} autoFocus
+        onChange={(e) => setNext(e.target.value)} style={{ flex: 1, minWidth: 180 }} />
+      <button className="btn small" disabled={!changed}>Save</button>
+      <button type="button" className="linkbtn" onClick={onCancel}>Cancel</button>
+    </form>
   );
 }

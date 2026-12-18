@@ -15,4 +15,5 @@ PSQL=(psql -h "$TMP" -p "$PORT" -U postgres -d postgres -v ON_ERROR_STOP=1 -q -t
 for f in supabase/migrations/*.sql; do "${PSQL[@]}" -f "$f"; done
 "${PSQL[@]}" -f supabase/tests/checks.sql
 "${PSQL[@]}" -f supabase/tests/notifications.sql
+"${PSQL[@]}" -f supabase/tests/admins.sql
 echo "SQL tests passed."
