@@ -1,6 +1,7 @@
 // All server calls live here. Screens never talk to Supabase directly.
 import { createClient, type RealtimeChannel } from '@supabase/supabase-js';
 import type { Checkin } from './rules';
+import { isIos } from './install';
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
@@ -328,7 +329,14 @@ export async function setMuted(userId: string, muted: string[]) {
 
 // ---------------------------------------------------------------- push
 
-const vapidKey = import.meta.env.VITE_VAPID_PUBLIC_KEY as string | undefined;
+// The public push key. The notify function creates it on its first run; the app asks for it.
+let vapidKey: string | null | undefined;
+async function pushKey(): Promise<string | null> {
+  if (vapidKey) return vapidKey;
+  const { data } = await supabase.rpc('push_public_key');
+  vapidKey = typeof data === 'string' && data ? data : null;
+  return vapidKey;
+}
 
 export type PushState = 'unsupported' | 'install-first' | 'blocked' | 'off' | 'on';
 
@@ -340,17 +348,15 @@ function urlB64ToBytes(b64: string): Uint8Array<ArrayBuffer> {
   return out;
 }
 
-function isIos() {
-  return /iPad|iPhone|iPod/.test(navigator.userAgent);
-}
 function isStandalone() {
   return window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
 }
 
 /** Where this device stands on push. */
 export async function pushState(): Promise<PushState> {
-  const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && !!vapidKey;
+  const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
   if (!supported) return isIos() && !isStandalone() ? 'install-first' : 'unsupported';
+  if (!(await pushKey())) return 'unsupported';
   if (Notification.permission === 'denied') return 'blocked';
   const reg = await navigator.serviceWorker.getRegistration();
   const sub = await reg?.pushManager.getSubscription();
@@ -359,12 +365,13 @@ export async function pushState(): Promise<PushState> {
 
 /** Ask permission, subscribe this device and save it. */
 export async function enablePush(userId: string): Promise<PushState> {
-  if (!vapidKey) return 'unsupported';
+  const key = await pushKey();
+  if (!key) return 'unsupported';
   const perm = await Notification.requestPermission();
   if (perm !== 'granted') return perm === 'denied' ? 'blocked' : 'off';
   const reg = await navigator.serviceWorker.ready;
   const sub = (await reg.pushManager.getSubscription())
-    ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToBytes(vapidKey) }));
+    ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToBytes(key) }));
   const json = sub.toJSON();
   const { error } = await supabase.from('push_subscriptions').upsert(
     { user_id: userId, endpoint: sub.endpoint, p256dh: json.keys?.p256dh ?? '', auth: json.keys?.auth ?? '' },

@@ -5,7 +5,8 @@
 // Function secrets:
 //   RESEND_API_KEY      sending-only key, as a function secret or in Vault as resend_api_key.
 //                       Until one of them is set, the function does nothing.
-//   VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY   web push keys (optional; without them, email only)
+//   VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY   optional. Without them, the function makes a pair on
+//                       its first run and keeps it in Vault (notify_store_vapid).
 //   APP_URL             optional; defaults to the Netlify address
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase.
 
@@ -16,10 +17,36 @@ import { deliver, type Email, type Outgoing, type PushSub } from '../_shared/not
 
 const env = (k: string) => Deno.env.get(k) ?? '';
 
-// Without push keys, everything goes by email.
-const pushReady = Boolean(env('VAPID_PUBLIC_KEY') && env('VAPID_PRIVATE_KEY'));
-if (pushReady) webpush.setVapidDetails(`mailto:${EMAIL_REPLY_TO}`, env('VAPID_PUBLIC_KEY'), env('VAPID_PRIVATE_KEY'));
 const db = createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false } });
+
+// Push keys: function secrets if set, else the pair in Vault, else make one and store it.
+// If anything goes wrong here, push is skipped and everything goes by email.
+let pushReady = false;
+async function loadPushKeys(): Promise<void> {
+  if (pushReady) return;
+  try {
+    let pub = env('VAPID_PUBLIC_KEY');
+    let priv = env('VAPID_PRIVATE_KEY');
+    if (!pub || !priv) {
+      const { data } = await db.rpc('notify_vapid');
+      const row = (data as { public_key: string | null; private_key: string | null }[] | null)?.[0];
+      pub = row?.public_key ?? '';
+      priv = row?.private_key ?? '';
+    }
+    if (!pub || !priv) {
+      const fresh = webpush.generateVAPIDKeys();
+      const { data, error } = await db.rpc('notify_store_vapid', { p_public: fresh.publicKey, p_private: fresh.privateKey });
+      if (error) throw error;
+      const row = (data as { public_key: string; private_key: string }[])[0];
+      pub = row.public_key;
+      priv = row.private_key;
+    }
+    webpush.setVapidDetails(`mailto:${EMAIL_REPLY_TO}`, pub, priv);
+    pushReady = true;
+  } catch (e) {
+    console.error('push keys', (e as Error).message);
+  }
+}
 
 // Function secret first, then Vault. Read once per run.
 let resendKey = '';
@@ -45,6 +72,8 @@ Deno.serve(async (req) => {
   // Don't claim anything we can't send.
   resendKey = await loadResendKey();
   if (!resendKey) return new Response(JSON.stringify({ waiting: 'RESEND_API_KEY' }), { status: 503 });
+
+  await loadPushKeys();
 
   const { data, error } = await db.rpc('claim_notifications');
   if (error) {

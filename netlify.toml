@@ -7,7 +7,6 @@
   NODE_VERSION = "22"
   VITE_SUPABASE_URL = "https://qrdpypcyxddtaijssywx.supabase.co"
   VITE_SUPABASE_ANON_KEY = "sb_publishable_dmI9HSlAWNCcVCbPpH5MRw_X0NC9twe"
-  # Add VITE_VAPID_PUBLIC_KEY here once push keys exist.
 
 # Every path opens the app (notification taps open /squad).
 [[redirects]]
