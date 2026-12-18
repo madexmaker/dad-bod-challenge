@@ -102,6 +102,16 @@ select t.as_user('60');
 select t.fails($$select * from claim_notifications()$$, 'men cannot claim notifications');
 select t.fails($$select * from notification_queue$$, 'men cannot read the queue');
 select t.fails($$select * from due_recaps()$$, 'men cannot read recaps');
+select t.fails($$truncate checkins$$, 'men cannot truncate tables');
+select t.fails($$truncate members cascade$$, 'men cannot truncate members');
 select t.as_db();
+select t.ok(not exists (
+  select 1 from information_schema.role_table_grants
+  where table_schema = 'public' and (grantee = 'anon' or privilege_type = 'TRUNCATE' and grantee = 'authenticated')
+), 'no anon table grants and no truncate for signed-in users');
+select t.ok(not exists (
+  select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute')
+), 'anon can call no functions');
 
 \echo 'all notification checks done'

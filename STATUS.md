@@ -15,8 +15,15 @@
 - Decisions: one cohort, honor system, ESV via YouVersion, Pacific/Honolulu time zone,
   owner = Mario, admins = Mario and TJ Gorum, recap Sundays 5:00 pm.
 
+## Live
+- Supabase project `the42` (ref `qrdpypcyxddtaijssywx`, us-west-2). All four migrations applied
+  on 2026-12-18. URL and publishable key are in `.env` (not committed; public values):
+  `VITE_SUPABASE_URL=https://qrdpypcyxddtaijssywx.supabase.co`,
+  `VITE_SUPABASE_ANON_KEY=sb_publishable_dmI9HSlAWNCcVCbPpH5MRw_X0NC9twe`.
+- `20261218000100_lock_down_grants.sql` removes Supabase's default anon grants and TRUNCATE.
+  Any new function in `public` must revoke execute from public and anon itself.
+
 ## Next
-1. Supabase project `the42` (West US): apply `supabase/migrations/*` in order.
 2. Make the owner: run `insert into admin_invites (email, is_owner) values ('<owner email>', true);`
    before the owner first signs in. Then add TJ from the Admin screen.
 3. Auth: email OTP (6-digit code), custom SMTP through Resend (smtp.resend.com, port 465,
