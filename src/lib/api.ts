@@ -326,6 +326,65 @@ export async function setMuted(userId: string, muted: string[]) {
   if (error) throw new Error(messageOf(error));
 }
 
+// ---------------------------------------------------------------- push
+
+const vapidKey = import.meta.env.VITE_VAPID_PUBLIC_KEY as string | undefined;
+
+export type PushState = 'unsupported' | 'install-first' | 'blocked' | 'off' | 'on';
+
+function urlB64ToBytes(b64: string): Uint8Array<ArrayBuffer> {
+  const pad = '='.repeat((4 - (b64.length % 4)) % 4);
+  const raw = atob((b64 + pad).replace(/-/g, '+').replace(/_/g, '/'));
+  const out = new Uint8Array(new ArrayBuffer(raw.length));
+  for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+  return out;
+}
+
+function isIos() {
+  return /iPad|iPhone|iPod/.test(navigator.userAgent);
+}
+function isStandalone() {
+  return window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
+}
+
+/** Where this device stands on push. */
+export async function pushState(): Promise<PushState> {
+  const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && !!vapidKey;
+  if (!supported) return isIos() && !isStandalone() ? 'install-first' : 'unsupported';
+  if (Notification.permission === 'denied') return 'blocked';
+  const reg = await navigator.serviceWorker.getRegistration();
+  const sub = await reg?.pushManager.getSubscription();
+  return sub && Notification.permission === 'granted' ? 'on' : 'off';
+}
+
+/** Ask permission, subscribe this device and save it. */
+export async function enablePush(userId: string): Promise<PushState> {
+  if (!vapidKey) return 'unsupported';
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') return perm === 'denied' ? 'blocked' : 'off';
+  const reg = await navigator.serviceWorker.ready;
+  const sub = (await reg.pushManager.getSubscription())
+    ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToBytes(vapidKey) }));
+  const json = sub.toJSON();
+  const { error } = await supabase.from('push_subscriptions').upsert(
+    { user_id: userId, endpoint: sub.endpoint, p256dh: json.keys?.p256dh ?? '', auth: json.keys?.auth ?? '' },
+    { onConflict: 'endpoint' },
+  );
+  if (error) throw new Error(messageOf(error));
+  return 'on';
+}
+
+/** Stop push on this device. Email still covers the reminders. */
+export async function disablePush(): Promise<PushState> {
+  const reg = await navigator.serviceWorker.getRegistration();
+  const sub = await reg?.pushManager.getSubscription();
+  if (sub) {
+    await supabase.from('push_subscriptions').delete().eq('endpoint', sub.endpoint);
+    await sub.unsubscribe();
+  }
+  return 'off';
+}
+
 // ---------------------------------------------------------------- admin
 
 export interface RosterRow {

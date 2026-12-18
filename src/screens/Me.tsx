@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { COPY, NOTIFICATIONS } from '../content/copy';
 import { HITS_TO_KEEP_100 } from '../content/program';
-import { getMuted, setMuted, signOut, updateGoal, type StoredCheckin } from '../lib/api';
+import { disablePush, enablePush, getMuted, pushState, setMuted, signOut, updateGoal, type PushState, type StoredCheckin } from '../lib/api';
 import { activeFuel, computeStats } from '../lib/rules';
 import { ErrorLine, Loading } from '../ui';
 
@@ -120,6 +120,7 @@ function Settings({ userId, onBack }: { userId: string; onBack: () => void }) {
     <main>
       <div className="spread"><h2>Settings</h2><button className="linkbtn" onClick={onBack}>Back</button></div>
       <h3>Notifications</h3>
+      <PushSwitch userId={userId} />
       <p className="sub small">Mute anything except the last call.</p>
       <ErrorLine error={error} />
       {!muted ? <Loading /> : NOTIFICATIONS.map((n) => {
@@ -142,5 +143,44 @@ function Settings({ userId, onBack }: { userId: string; onBack: () => void }) {
 
       <button className="btn secondary" style={{ marginTop: 24 }} onClick={() => signOut()}>Sign out</button>
     </main>
+  );
+}
+
+const PUSH_COPY: Record<PushState, string> = {
+  on: 'Notifications are on for this phone.',
+  off: 'Turn on notifications so the reminders reach your phone. Until then, they come by email.',
+  blocked: 'Notifications are blocked for The 42. Turn them on in your phone\'s settings. Until then, reminders come by email.',
+  'install-first': 'Add The 42 to your Home Screen first (steps below), then open it from there to turn on notifications. Until then, reminders come by email.',
+  unsupported: 'This browser can\'t do notifications. Reminders come by email.',
+};
+
+function PushSwitch({ userId }: { userId: string }) {
+  const [state, setState] = useState<PushState | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => { pushState().then(setState).catch(() => setState('unsupported')); }, []);
+
+  async function flip() {
+    setBusy(true);
+    setError(null);
+    try {
+      setState(state === 'on' ? await disablePush() : await enablePush(userId));
+    } catch (err) {
+      setError((err as Error).message);
+    }
+    setBusy(false);
+  }
+
+  if (!state) return <Loading />;
+  return (
+    <div className="card small">
+      <p style={{ marginTop: 0 }}>{PUSH_COPY[state]}</p>
+      {(state === 'on' || state === 'off') && (
+        <button type="button" className={`btn small${state === 'on' ? ' secondary' : ''}`} disabled={busy} onClick={flip}>
+          {state === 'on' ? 'Turn off on this phone' : 'Turn on notifications'}
+        </button>
+      )}
+      <ErrorLine error={error} />
+    </div>
   );
 }

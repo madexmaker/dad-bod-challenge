@@ -14,7 +14,7 @@ const DASHES = new RegExp(`[${String.fromCharCode(0x2013)}${String.fromCharCode(
 
 describe('copy rules', () => {
   it('no em dashes or en dashes anywhere in the app', () => {
-    const offenders = [...files('src'), 'index.html']
+    const offenders = [...files('src'), ...files('supabase/functions'), 'public/push-sw.js', 'index.html']
       .filter((f) => DASHES.test(readFileSync(f, 'utf8')));
     expect(offenders).toEqual([]);
   });

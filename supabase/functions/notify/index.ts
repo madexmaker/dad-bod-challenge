@@ -1,0 +1,69 @@
+// Sends reminders, instant notices and the Sunday recap.
+// Called every minute by pg_cron, so comments arrive within a minute (see supabase/setup/schedule.sql).
+//
+// Secrets (supabase secrets set ...):
+//   NOTIFY_SECRET       shared with the cron job; requests without it are refused
+//   RESEND_API_KEY      sending-only key
+//   VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY   web push keys (public one also in the app's .env)
+//   APP_URL             https://dad-bod-challenge.madexmaker.com
+// SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase.
+
+import { createClient } from 'npm:@supabase/supabase-js@2';
+import webpush from 'npm:web-push@3.6.7';
+import { EMAIL_FROM, EMAIL_REPLY_TO } from '../_shared/email.ts';
+import { deliver, type Email, type Outgoing, type PushSub } from '../_shared/notify-core.ts';
+
+const env = (k: string) => Deno.env.get(k) ?? '';
+
+webpush.setVapidDetails(`mailto:${EMAIL_REPLY_TO}`, env('VAPID_PUBLIC_KEY'), env('VAPID_PRIVATE_KEY'));
+const db = createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false } });
+
+async function sendEmail(m: Email): Promise<boolean> {
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${env('RESEND_API_KEY')}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ from: EMAIL_FROM, reply_to: EMAIL_REPLY_TO, to: [m.to], subject: m.subject, html: m.html, text: m.text }),
+  });
+  if (!res.ok) console.error('resend', res.status, await res.text());
+  return res.ok;
+}
+
+Deno.serve(async (req) => {
+  if (!env('NOTIFY_SECRET') || req.headers.get('x-notify-secret') !== env('NOTIFY_SECRET')) {
+    return new Response('Forbidden', { status: 403 });
+  }
+
+  const { data, error } = await db.rpc('claim_notifications');
+  if (error) {
+    console.error('claim', error);
+    return new Response(JSON.stringify({ error: error.message }), { status: 500 });
+  }
+  const items = (data ?? []) as Outgoing[];
+
+  const summary = await deliver(items, {
+    async subsFor(userId) {
+      const { data } = await db.from('push_subscriptions').select('id, endpoint, p256dh, auth').eq('user_id', userId);
+      return (data ?? []) as PushSub[];
+    },
+    async sendPush(sub, payload) {
+      try {
+        await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, payload, { TTL: 3600 });
+        return 'ok';
+      } catch (e) {
+        const code = (e as { statusCode?: number }).statusCode;
+        if (code === 404 || code === 410) return 'gone';
+        console.error('push', code, (e as Error).message);
+        return 'error';
+      }
+    },
+    async removeSub(id) {
+      await db.from('push_subscriptions').delete().eq('id', id);
+    },
+    sendEmail,
+  }, env('APP_URL') || 'https://dad-bod-challenge.madexmaker.com');
+
+  // Once an hour is plenty for housekeeping.
+  if (new Date().getMinutes() === 0) await db.rpc('prune_notification_queue');
+
+  return new Response(JSON.stringify({ claimed: items.length, ...summary }), { headers: { 'Content-Type': 'application/json' } });
+});

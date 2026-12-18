@@ -23,6 +23,8 @@ A 6-week men's fitness and faith challenge, built as a web app (installable to t
 | `src/content/emoji.ts` | Squad emoji options |
 | `src/lib/rules.ts` | Rules engine: days, the 9 pm hit rule, stats, the $100 rule, points |
 | `supabase/migrations/` | Schema, privacy rules, check-in and admin functions, leaderboards |
+| `supabase/functions/notify/` | Reminders, comment and squad notices, Sunday recap (push, then email) |
+| `supabase/setup/schedule.sql` | Runs the notify function every minute |
 | `supabase/tests/` | SQL acceptance tests against a throwaway local Postgres |
 
 ## Tests
