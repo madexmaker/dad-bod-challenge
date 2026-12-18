@@ -1,11 +1,11 @@
 // Sends reminders, instant notices and the Sunday recap.
 // Called every minute by pg_cron, so comments arrive within a minute (see supabase/setup/schedule.sql).
+// The cron job sends a secret that lives only in Supabase Vault; notify_secret_ok() checks it.
 //
-// Secrets (supabase secrets set ...):
-//   NOTIFY_SECRET       shared with the cron job; requests without it are refused
-//   RESEND_API_KEY      sending-only key
-//   VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY   web push keys (public one also in the app's .env)
-//   APP_URL             https://dad-bod-challenge.madexmaker.com
+// Function secrets:
+//   RESEND_API_KEY      sending-only key. Until it's set, the function does nothing.
+//   VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY   web push keys (optional; without them, email only)
+//   APP_URL             optional; defaults to the Netlify address
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase.
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -31,9 +31,10 @@ async function sendEmail(m: Email): Promise<boolean> {
 }
 
 Deno.serve(async (req) => {
-  if (!env('NOTIFY_SECRET') || req.headers.get('x-notify-secret') !== env('NOTIFY_SECRET')) {
-    return new Response('Forbidden', { status: 403 });
-  }
+  const { data: ok } = await db.rpc('notify_secret_ok', { p_secret: req.headers.get('x-notify-secret') ?? '' });
+  if (ok !== true) return new Response('Forbidden', { status: 403 });
+  // Don't claim anything we can't send.
+  if (!env('RESEND_API_KEY')) return new Response(JSON.stringify({ waiting: 'RESEND_API_KEY' }), { status: 503 });
 
   const { data, error } = await db.rpc('claim_notifications');
   if (error) {
@@ -63,7 +64,7 @@ Deno.serve(async (req) => {
       await db.from('push_subscriptions').delete().eq('id', id);
     },
     sendEmail,
-  }, env('APP_URL') || 'https://dad-bod-challenge.madexmaker.com');
+  }, env('APP_URL') || 'https://dad-bod-challenge.netlify.app');
 
   // Once an hour is plenty for housekeeping.
   if (new Date().getMinutes() === 0) await db.rpc('prune_notification_queue');
