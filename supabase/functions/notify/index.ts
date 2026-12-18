@@ -3,7 +3,8 @@
 // The cron job sends a secret that lives only in Supabase Vault; notify_secret_ok() checks it.
 //
 // Function secrets:
-//   RESEND_API_KEY      sending-only key. Until it's set, the function does nothing.
+//   RESEND_API_KEY      sending-only key, as a function secret or in Vault as resend_api_key.
+//                       Until one of them is set, the function does nothing.
 //   VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY   web push keys (optional; without them, email only)
 //   APP_URL             optional; defaults to the Netlify address
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase.
@@ -20,10 +21,18 @@ const pushReady = Boolean(env('VAPID_PUBLIC_KEY') && env('VAPID_PRIVATE_KEY'));
 if (pushReady) webpush.setVapidDetails(`mailto:${EMAIL_REPLY_TO}`, env('VAPID_PUBLIC_KEY'), env('VAPID_PRIVATE_KEY'));
 const db = createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false } });
 
+// Function secret first, then Vault. Read once per run.
+let resendKey = '';
+async function loadResendKey(): Promise<string> {
+  if (env('RESEND_API_KEY')) return env('RESEND_API_KEY');
+  const { data } = await db.rpc('notify_resend_key');
+  return typeof data === 'string' ? data.trim() : '';
+}
+
 async function sendEmail(m: Email): Promise<boolean> {
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
-    headers: { Authorization: `Bearer ${env('RESEND_API_KEY')}`, 'Content-Type': 'application/json' },
+    headers: { Authorization: `Bearer ${resendKey}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ from: EMAIL_FROM, reply_to: EMAIL_REPLY_TO, to: [m.to], subject: m.subject, html: m.html, text: m.text }),
   });
   if (!res.ok) console.error('resend', res.status, await res.text());
@@ -34,7 +43,8 @@ Deno.serve(async (req) => {
   const { data: ok } = await db.rpc('notify_secret_ok', { p_secret: req.headers.get('x-notify-secret') ?? '' });
   if (ok !== true) return new Response('Forbidden', { status: 403 });
   // Don't claim anything we can't send.
-  if (!env('RESEND_API_KEY')) return new Response(JSON.stringify({ waiting: 'RESEND_API_KEY' }), { status: 503 });
+  resendKey = await loadResendKey();
+  if (!resendKey) return new Response(JSON.stringify({ waiting: 'RESEND_API_KEY' }), { status: 503 });
 
   const { data, error } = await db.rpc('claim_notifications');
   if (error) {
