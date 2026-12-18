@@ -1,0 +1,26 @@
+# Netlify builds the app from this repo. These values are public (they ship in the app).
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+  VITE_SUPABASE_URL = "https://qrdpypcyxddtaijssywx.supabase.co"
+  VITE_SUPABASE_ANON_KEY = "sb_publishable_dmI9HSlAWNCcVCbPpH5MRw_X0NC9twe"
+  # Add VITE_VAPID_PUBLIC_KEY here once push keys exist.
+
+# Every path opens the app (notification taps open /squad).
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+# Phones must always fetch the newest service worker.
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+[[headers]]
+  for = "/push-sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
