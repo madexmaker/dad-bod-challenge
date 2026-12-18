@@ -7,7 +7,7 @@
 //                       Until one of them is set, the function does nothing.
 //   VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY   optional. Without them, the function makes a pair on
 //                       its first run and keeps it in Vault (notify_store_vapid).
-//   APP_URL             optional; defaults to the Netlify address
+//   APP_URL             optional; defaults to https://dad-bod-challenge.madexmaker.com
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase.
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -103,7 +103,7 @@ Deno.serve(async (req) => {
       await db.from('push_subscriptions').delete().eq('id', id);
     },
     sendEmail,
-  }, env('APP_URL') || 'https://dad-bod-challenge.netlify.app');
+  }, env('APP_URL') || 'https://dad-bod-challenge.madexmaker.com');
 
   // Once an hour is plenty for housekeeping.
   if (new Date().getMinutes() === 0) await db.rpc('prune_notification_queue');

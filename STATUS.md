@@ -15,28 +15,25 @@
 - Decisions: one cohort, honor system, ESV via YouVersion, Pacific/Honolulu time zone,
   Super admin = Mario, admins = Mario and TJ Gorum, recap Sundays 5:00 pm.
 
-## Live
-- Supabase project `the42` (ref `qrdpypcyxddtaijssywx`, us-west-2). All four migrations applied
-  on 2026-12-18. URL and publishable key are in `.env` (not committed; public values):
+## Live (as of 2026-12-18)
+- Supabase project `the42` (ref `qrdpypcyxddtaijssywx`, us-west-2). Every migration in
+  `supabase/migrations` is applied. Public values (also in `.env`, not committed):
   `VITE_SUPABASE_URL=https://qrdpypcyxddtaijssywx.supabase.co`,
   `VITE_SUPABASE_ANON_KEY=sb_publishable_dmI9HSlAWNCcVCbPpH5MRw_X0NC9twe`.
 - `20261218000100_lock_down_grants.sql` removes Supabase's default anon grants and TRUNCATE.
   Any new function in `public` must revoke execute from public and anon itself.
-
-- Edge Function `notify` deployed (v1, verify_jwt off; it checks NOTIFY_SECRET). Without VAPID keys it sends email only.
+- Day 1: Monday 2027-01-11, Pacific/Honolulu.
+- Sign-in: email code through Resend SMTP, sender `hello@mail.madexmaker.com`.
+- Reminders: `supabase/setup/schedule.sql` has run. pg_cron calls `notify` every minute with a
+  secret held in Vault. `RESEND_API_KEY` is an Edge Function secret (Vault `resend_api_key` is
+  the fallback). Test email and test iPhone push both delivered on 2026-12-18.
+- Push keys: `notify` generated them on its first run; they live in Vault (`vapid_public_key`,
+  `vapid_private_key`). The app reads the public key through `push_public_key()`.
+- Hosting: Netlify builds `main`. Custom domain `dad-bod-challenge.madexmaker.com`
+  (CNAME to `dad-bod-challenge.netlify.app` in Squarespace DNS). `notify` links there by default.
 
 ## Next
-2. Make the Super admin: run `insert into admin_invites (email, is_owner) values ('<owner email>', true);`
-   before the Super admin first signs in. Then add TJ from the Admin screen.
-3. Auth: email OTP (6-digit code), custom SMTP through Resend (smtp.resend.com, port 465,
-   user `resend`, a sending-only Resend key), sender `hello@mail.madexmaker.com`.
-   Email template must show `{{ .Token }}` (the code), not only a magic link.
-4. Put the project URL and anon key in `.env` (see `.env.example`) and run the app against it.
-5. Turn on notifications:
-   - Make web push keys: `npx web-push generate-vapid-keys`. Public key goes in `.env` as
-     `VITE_VAPID_PUBLIC_KEY` (and Netlify's env). Both go in function secrets.
-   - `supabase secrets set NOTIFY_SECRET=<random> RESEND_API_KEY=<sending-only key>
-     VAPID_PUBLIC_KEY=... VAPID_PRIVATE_KEY=... APP_URL=https://dad-bod-challenge.madexmaker.com`
-   - `supabase functions deploy notify --no-verify-jwt` (it checks NOTIFY_SECRET itself).
-   - Fill in and run `supabase/setup/schedule.sql` in the SQL editor.
-6. Hosting: Netlify, custom domain `dad-bod-challenge.madexmaker.com` (CNAME added in Squarespace DNS).
+- Once the custom domain serves over https: make it Netlify's primary domain, set Supabase
+  Auth Site URL to it, and re-add the app to Home Screens from the new address (a new address
+  means a new sign-in and new notification permission on each phone).
+- Logo: Mario is refining the mark; swap `public/logo.svg` and the icons when it's final.
