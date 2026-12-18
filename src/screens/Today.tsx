@@ -6,6 +6,7 @@ import {
   activeFuel, challengePhase, computeStats, dailyRepTotal, readingFor, repsComplete, requiredReps, weekFor,
 } from '../lib/rules';
 import { ErrorLine, formatDate, Toggle } from '../ui';
+import { InstallNudge } from './InstallCard';
 
 interface Props {
   today: string;
@@ -50,11 +51,11 @@ export function Today({ today, startDate, timeZone, checkins, onPosted }: Props)
   }, [existing?.date, existing?.postedAt, existing?.repsAt]);
 
   if (phase.kind === 'unset') {
-    return <main><h2>Hold tight.</h2><p className="sub">{COPY.today.notSet}</p></main>;
+    return <main><h2>Hold tight.</h2><p className="sub">{COPY.today.notSet}</p><InstallNudge /></main>;
   }
   if (phase.kind === 'before') {
     return <main><h2>Day 0.</h2><p className="sub">{COPY.today.before(formatDate(startDate!))}</p>
-      <div className="card"><b>Day 1:</b> 25 push-ups. Water is your only drink. Read John 1.</div></main>;
+      <div className="card"><b>Day 1:</b> 25 push-ups. Water is your only drink. Read John 1.</div><InstallNudge /></main>;
   }
   if (phase.kind === 'done') {
     return (
@@ -96,6 +97,8 @@ export function Today({ today, startDate, timeZone, checkins, onPosted }: Props)
       ) : stats.missedYesterday ? (
         <div className="card warn">{COPY.today.missedYesterday}</div>
       ) : null}
+
+      <InstallNudge />
 
       <div className="section-title">Body</div>
       {requiredReps(day).map((k) => (

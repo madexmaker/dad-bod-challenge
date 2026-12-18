@@ -19,7 +19,24 @@ function PlusBoxIcon() {
   );
 }
 
-export function InstallCard() {
+const DISMISSED = 'the42.installNudgeDismissed';
+
+/** One-time card on Today. Gone once installed or after "Got it". */
+export function InstallNudge() {
+  const [mode, setMode] = useState<InstallMode>(installMode);
+  const [hidden, setHidden] = useState(() => {
+    try { return localStorage.getItem(DISMISSED) === '1'; } catch { return false; }
+  });
+  useEffect(() => onInstallChange(() => setMode(installMode())), []);
+  if (hidden || mode === 'installed' || mode === 'other') return null;
+  const dismiss = () => {
+    try { localStorage.setItem(DISMISSED, '1'); } catch { /* private mode */ }
+    setHidden(true);
+  };
+  return <InstallCard onDismiss={dismiss} />;
+}
+
+export function InstallCard({ onDismiss }: { onDismiss?: () => void } = {}) {
   const [mode, setMode] = useState<InstallMode>(installMode);
   const [declined, setDeclined] = useState(false);
   useEffect(() => onInstallChange(() => setMode(installMode())), []);
@@ -35,7 +52,8 @@ export function InstallCard() {
         <button type="button" className="btn" onClick={async () => setDeclined(!(await promptInstall()))}>
           Add The 42 to Home Screen
         </button>
-        {declined && <p className="small muted" style={{ marginBottom: 0 }}>No problem. You can add it any time from this page.</p>}
+        {declined && <p className="small muted" style={{ marginBottom: 0 }}>No problem. You can add it any time from Me, then Settings.</p>}
+        {onDismiss && <GotIt onDismiss={onDismiss} />}
       </div>
     );
   }
@@ -51,6 +69,7 @@ export function InstallCard() {
           <li>Tap <b>Add</b>. Then open The 42 from your Home Screen.</li>
         </ol>
         <p className="small muted" style={{ marginBottom: 0 }}>Don't see Add to Home Screen? Open this page in Safari first.</p>
+        {onDismiss && <GotIt onDismiss={onDismiss} />}
       </div>
     );
   }
@@ -62,6 +81,14 @@ export function InstallCard() {
           ? 'Open this page in Safari, then use Share and Add to Home Screen.'
           : 'In Chrome, tap the menu, then Install app or Add to Home screen.'}
       </p>
+    </div>
+  );
+}
+
+function GotIt({ onDismiss }: { onDismiss: () => void }) {
+  return (
+    <div style={{ textAlign: 'right' }}>
+      <button type="button" className="linkbtn" onClick={onDismiss}>Got it. It's in Settings if I need it.</button>
     </div>
   );
 }
