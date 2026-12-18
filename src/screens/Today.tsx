@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { COPY } from '../content/copy';
-import { PHASES, readingLabel, readingUrl, REPS_PER_SET } from '../content/program';
+import { PHASES, readingLabel, readingUrl, REPS_PER_SET, RULE_LINE } from '../content/program';
 import { postCheckin, type StoredCheckin } from '../lib/api';
 import {
-  activeFuel, challengePhase, computeStats, dailyRepTotal, readingFor, repsComplete, requiredReps, weekFor,
+  activeFuel, challengePhase, computeStats, dateForDay, type DayCell, readingFor, repsComplete, requiredReps, weekFor,
 } from '../lib/rules';
-import { ErrorLine, formatDate, Toggle } from '../ui';
+import { ErrorLine, formatDate, Logo } from '../ui';
 import { InstallNudge } from './InstallCard';
 
 interface Props {
@@ -38,6 +38,11 @@ export function Today({ today, startDate, timeZone, checkins, onPosted }: Props)
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<string | null>(null);
+
+  useEffect(() => {
+    document.body.classList.add('dark');
+    return () => document.body.classList.remove('dark');
+  }, []);
 
   useEffect(() => {
     setReps(existing?.reps ?? {});
@@ -87,49 +92,119 @@ export function Today({ today, startDate, timeZone, checkins, onPosted }: Props)
     }
   }
 
+  const weekDays = Array.from({ length: 7 }, (_, i) => (week.number - 1) * 7 + 1 + i);
+  const repKeys = requiredReps(day);
+  const fuelKeys = activeFuel(day);
+  const readingName = readingLabel(reading);
+
   return (
-    <main>
-      <h2>Day {day}</h2>
-      <p className="sub">Week {week.number}: {week.theme}. Today's reps: {dailyRepTotal(day)}.</p>
+    <main className="t2">
+      <div className="t2-top">
+        <span className="t2-brand"><Logo size={22} decorative /> {COPY.brand}</span>
+        <span className="t2-date">{formatDate(today)}</span>
+      </div>
+
+      <div className="t2-eyebrow">Week {week.number} <span aria-hidden>·</span> {week.theme}</div>
+      <h2 className="t2-day">Day {day}<span className="t2-of"> of 42</span></h2>
+
+      <ol className="t2-week" aria-label={`Week ${week.number}`}>
+        {weekDays.map((d) => {
+          const cell = stats.grid[d - 1];
+          const date = startDate ? dateForDay(d, startDate) : today;
+          return (
+            <li key={d} className={`t2-dot ${cell}`} aria-label={`Day ${d}: ${CELL_TEXT[cell]}`}>
+              <span className="t2-wd" aria-hidden>{weekdayLetter(date)}</span>
+              <span className="t2-circle" aria-hidden>{cell === 'hit' || cell === 'today-hit' ? <Check /> : cell === 'miss' ? '×' : ''}</span>
+              <span className="t2-dn" aria-hidden>{d}</span>
+            </li>
+          );
+        })}
+      </ol>
+
+      <div className="t2-stats">
+        <div><b className={stats.streak > 0 ? 'gold' : ''}>{stats.streak}</b><span>Streak</span></div>
+        <div><b>{stats.hits}<i>/36</i></b><span>Days hit</span></div>
+        <div><b>{stats.missesLeft}</b><span>Misses left</span></div>
+      </div>
 
       {stats.outOfTheMoney ? (
-        <div className="card warn">{COPY.today.outOfMoney}</div>
+        <p className="t2-alert">{COPY.today.outOfMoney}</p>
       ) : stats.missedYesterday ? (
-        <div className="card warn">{COPY.today.missedYesterday}</div>
+        <p className="t2-alert">{COPY.today.missedYesterday}</p>
       ) : null}
 
-      <InstallNudge />
+      <section className="t2-body" aria-labelledby="t2-body">
+        <div className="t2-label" id="t2-body"><span>Body</span><span className="gold">{COPY.today.countsTag}</span></div>
+        <div className={`t2-reps n${repKeys.length}`}>
+          {repKeys.map((k) => {
+            const on = !!reps[k];
+            return (
+              <button key={k} type="button" className={`t2-rep${on ? ' on' : ''}`} aria-pressed={on}
+                aria-label={repLabel[k] ?? `${REPS_PER_SET} ${k}`} onClick={() => setReps({ ...reps, [k]: !on })}>
+                <span className="t2-num">{REPS_PER_SET}</span>
+                <span className="t2-what">{REP_WORD[k]}</span>
+                {on && <span className="t2-tick"><Check /></span>}
+              </button>
+            );
+          })}
+        </div>
+        <p className="t2-hint">{stats.hitToday ? 'Reps logged. Today counts.' : 'Tap when your reps are done. By 9pm.'}</p>
+      </section>
 
-      <div className="section-title">Body</div>
-      {requiredReps(day).map((k) => (
-        <Toggle key={k} on={!!reps[k]} onChange={(v) => setReps({ ...reps, [k]: v })}
-          label={repLabel[k] ?? `${REPS_PER_SET} ${k}`} tag={COPY.today.countsTag} />
-      ))}
+      <section aria-labelledby="t2-bonus">
+        <div className="t2-label" id="t2-bonus"><span>Bonus</span><span>Points, not the $100</span></div>
+        <div className="t2-bonus">
+          {fuelKeys.map((k) => (
+            <Habit key={k} on={!!fuel[k]} onChange={(v) => setFuel({ ...fuel, [k]: v })}
+              short={FUEL_SHORT[k]} label={fuelLabel[k]} />
+          ))}
+          <Habit on={word} onChange={setWord} short={readingName} label={`Read ${readingName}`} />
+        </div>
+        <a className="t2-link" href={readingUrl(reading)} target="_blank" rel="noopener noreferrer">Open {readingName} in YouVersion <span aria-hidden>→</span></a>
+      </section>
 
-      <div className="section-title">Fuel</div>
-      {activeFuel(day).map((k) => (
-        <Toggle key={k} on={!!fuel[k]} onChange={(v) => setFuel({ ...fuel, [k]: v })} label={fuelLabel[k]} tag={COPY.today.bonusTag} />
-      ))}
-
-      <div className="section-title">Word</div>
-      <Toggle on={word} onChange={setWord} tag={COPY.today.bonusTag}
-        label={<>Read {readingLabel(reading)}</>} />
-      <p className="helper">
-        <a href={readingUrl(reading)} target="_blank" rel="noopener noreferrer">Open {readingLabel(reading)} in YouVersion (ESV)</a>
-      </p>
-
-      <div className="section-title">Soul</div>
-      <label className="field">
-        <input type="text" maxLength={20} placeholder={COPY.today.feelPlaceholder} value={feel} onChange={(e) => setFeel(e.target.value)} aria-label="One honest word" />
-      </label>
-      <label className="field">
-        <textarea maxLength={280} placeholder={COPY.today.notePlaceholder} value={note} onChange={(e) => setNote(e.target.value)} aria-label="Note to the squad" />
-        <span className="helper">{note.length} / 280</span>
-      </label>
+      <section aria-labelledby="t2-soul">
+        <div className="t2-label" id="t2-soul"><span>Soul</span></div>
+        <input className="t2-word" type="text" maxLength={20} placeholder="One honest word" value={feel}
+          onChange={(e) => setFeel(e.target.value)} aria-label="One honest word. How are you really doing?" />
+        <textarea className="t2-note" maxLength={280} placeholder={COPY.today.notePlaceholder} value={note}
+          onChange={(e) => setNote(e.target.value)} aria-label="Note to the squad" />
+        <div className="t2-count">{note.length} / 280</div>
+      </section>
 
       <ErrorLine error={error} />
-      <button className="btn" onClick={submit} disabled={busy}>{existing ? COPY.today.update : COPY.today.post}</button>
-      {result && <p className="ok" role="status">{result}</p>}
+      <button className="t2-post" onClick={submit} disabled={busy}>{existing ? COPY.today.update : COPY.today.post}</button>
+      {result && <p className="t2-ok" role="status">{result}</p>}
+      <p className="t2-rule">{RULE_LINE}</p>
+      <InstallNudge />
     </main>
+  );
+}
+
+const CELL_TEXT: Record<DayCell, string> = {
+  hit: 'hit', miss: 'missed', today: 'today, not hit yet', 'today-hit': 'today, hit', ahead: 'ahead',
+};
+const REP_WORD: Record<string, string> = { push: 'Push-ups', sit: 'Sit-ups', squat: 'Squats' };
+const FUEL_SHORT: Record<string, string> = { water: 'Water', sugar: 'No sugar', protein: 'Protein' };
+
+function weekdayLetter(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  return 'SMTWTFS'[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+}
+
+function Check() {
+  return (
+    <svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden>
+      <path d="M5 12.5 10 17.5 19 7" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function Habit({ on, onChange, short, label }: { on: boolean; onChange: (v: boolean) => void; short: string; label: string }) {
+  return (
+    <button type="button" className={`t2-habit${on ? ' on' : ''}`} aria-pressed={on} aria-label={label} onClick={() => onChange(!on)}>
+      <span className="t2-hc">{on ? <Check /> : null}</span>
+      <span className="t2-hl">{short}</span>
+    </button>
   );
 }

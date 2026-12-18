@@ -123,8 +123,8 @@ function Main({ user, setUser, ctx, setCtx }: MainProps) {
   const current = tabs.some((t) => t.key === tab) ? tab : tabs[0].key;
 
   return (
-    <div className="app">
-      <Header today={ctx.today} startDate={ctx.startDate} />
+    <div className={`app${current === 'today' ? ' dark' : ''}`}>
+      {current !== 'today' && <Header today={ctx.today} startDate={ctx.startDate} />}
       <ErrorLine error={error} />
       {current === 'today' && (
         <Today today={ctx.today} startDate={ctx.startDate} timeZone={ctx.timeZone} checkins={checkins}
