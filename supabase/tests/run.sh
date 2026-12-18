@@ -16,4 +16,5 @@ for f in supabase/migrations/*.sql; do "${PSQL[@]}" -f "$f"; done
 "${PSQL[@]}" -f supabase/tests/checks.sql
 "${PSQL[@]}" -f supabase/tests/notifications.sql
 "${PSQL[@]}" -f supabase/tests/admins.sql
+"${PSQL[@]}" -f supabase/tests/stats.sql
 echo "SQL tests passed."

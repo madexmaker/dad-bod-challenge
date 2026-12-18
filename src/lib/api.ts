@@ -450,3 +450,39 @@ export async function allSquads(): Promise<{ letter: string; name: string | null
   if (error) throw new Error(messageOf(error));
   return data;
 }
+
+// ---------------------------------------------------------------- stats
+
+export interface GlobalStats {
+  day: number;
+  men: number;
+  squads: number;
+  churches: number;
+  hitToday: number;
+  inTheMoney: number;
+  totalReps: number;
+  totalHits: number;
+  possibleHits: number;
+  hitsBeforeToday: number;
+  chapters: number;
+  checkins: number;
+  topStreak: number | null;
+  topStreakName: string | null;
+  byDay: { day: number; hit: number }[];
+  byChurch: { name: string; men: number; reps: number }[];
+}
+
+export async function globalStats(): Promise<GlobalStats> {
+  const r = await rpc<Record<string, unknown>>('global_stats');
+  const n = (k: string) => Number(r[k] ?? 0);
+  return {
+    day: n('day'), men: n('men'), squads: n('squads'), churches: n('churches'),
+    hitToday: n('hit_today'), inTheMoney: n('in_the_money'), totalReps: n('total_reps'),
+    totalHits: n('total_hits'), possibleHits: n('possible_hits'), hitsBeforeToday: n('hits_before_today'),
+    chapters: n('chapters'), checkins: n('checkins'),
+    topStreak: r.top_streak == null ? null : Number(r.top_streak),
+    topStreakName: (r.top_streak_name as string) ?? null,
+    byDay: (r.by_day as { day: number; hit: number }[]) ?? [],
+    byChurch: (r.by_church as { name: string; men: number; reps: number }[]) ?? [],
+  };
+}

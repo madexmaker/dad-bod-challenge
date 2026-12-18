@@ -4,10 +4,17 @@
 export const COPY = {
   brand: 'THE 42',
   tagline: 'Dad bod to father figure',
+  pitch: 'A 6-week physical reset to start the year right. 42 days to turn the dad bod into a father figure.',
+  pillars: [
+    'Daily reps that climb every two weeks.',
+    'Fuel rules, a chapter of John and a squad of 5.',
+    'Hit 36 of 42 days and your $100 comes back.',
+  ],
+  loading: 'Warming up…',
 
   signIn: {
     heading: 'Step up.',
-    intro: 'Sign in with your email. We\'ll send you a 6-digit code. No passwords.',
+    intro: 'Sign in with your email. We\'ll send a 6-digit code. No passwords, no excuses.',
     emailLabel: 'Your email',
     send: 'Send my code',
     codeLabel: 'The code from your email',
@@ -31,17 +38,29 @@ export const COPY = {
     bonusTag: 'Bonus',
     feelPlaceholder: 'One honest word. How are you really doing?',
     notePlaceholder: 'Anything for the squad?',
-    post: 'Post check-in',
-    update: 'Update check-in',
-    postedCounts: 'Posted. Today counts.',
-    postedNotYet: 'Posted. Finish your reps by 9pm to count today.',
+    post: 'Report in',
+    update: 'Update my check-in',
+    postedCounts: 'Posted. Today counts. Same time tomorrow.',
+    postedNotYet: 'Posted. Finish your reps by 9pm or today doesn\'t count.',
     postedLate: 'Posted after 9pm. Today won\'t count, but your squad sees you.',
-    missedYesterday: 'You missed yesterday. Today is non-negotiable.',
+    missedYesterday: 'You missed yesterday. One miss is a stumble. Two is a pattern. Not today.',
     outOfMoney: 'You\'re out of the money, but not out of the 42. Keep posting.',
-    notSet: 'Day 1 isn\'t set yet. Your admins are on it.',
-    before: (date: string) => `Almost time. Day 1 is ${date}.`,
-    doneKept: 'You kept your word.',
+    notSetHeading: 'Get ready.',
+    notSet: 'Day 1 isn\'t set yet. Don\'t wait on it. Water is your only drink starting now.',
+    before: (date: string) => `Day 1 is ${date}. Do a test set of push-ups today and know your number.`,
+    doneKept: 'You kept your word. All 42.',
     doneOut: 'You didn\'t quit. That counts.',
+  },
+
+  stats: {
+    heading: 'The 42',
+    sub: 'Every man, every church, one standard.',
+    before: (n: number) => `${n} ${n === 1 ? 'man has' : 'men have'} stepped up so far. Who are you bringing?`,
+    today: (hit: number, men: number) => hit >= men && men > 0
+      ? 'Every man has hit today. That\'s the standard.'
+      : `${hit} of ${men} men have hit today. Don\'t be the one who drifts.`,
+    rate: 'Hit rate so far',
+    chartTitle: 'Men who hit, day by day',
   },
 
   squad: {
@@ -56,7 +75,7 @@ export const COPY = {
   },
 
   me: {
-    onTrack: (n: number) => `On track. ${n} more ${n === 1 ? 'day' : 'days'} to keep your $100.`,
+    onTrack: (n: number) => `On track. ${n} more ${n === 1 ? 'day' : 'days'} to bring your $100 home. Don\'t coast.`,
     kept: 'You\'ve hit 36. Your $100 is coming home. Finish strong.',
     out: 'Out of the money. Not out of the 42. Keep going.',
   },

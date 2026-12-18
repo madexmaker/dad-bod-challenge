@@ -52,3 +52,10 @@ Squads name themselves and pick their emoji once they have 3 men.
    ```
    Your Super admin role is claimed when you first sign in. Then add other admins from the app.
 3. Changing the squad emoji list: edit `src/content/emoji.ts`, run `node scripts/emoji-sql.mjs`, and put the output in a new migration that replaces `allowed_emojis()`.
+
+## Logo
+
+The opening screen, sign-in page and header all show `public/logo.svg`. It's a placeholder.
+When the real logo is ready, save it over that file with the same name (square works best).
+For a PNG instead, change the `src` in `Logo` in `src/ui.tsx`. Replace `public/icon.svg`,
+`icon-192.png` and `icon-512.png` too, so the Home Screen icon matches.

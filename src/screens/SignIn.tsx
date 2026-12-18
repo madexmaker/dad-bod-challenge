@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { COPY } from '../content/copy';
 import { sendCode, verifyCode } from '../lib/api';
-import { ErrorLine } from '../ui';
+import { ErrorLine, Logo } from '../ui';
 
 export function SignIn() {
   const [email, setEmail] = useState('');
@@ -40,6 +40,14 @@ export function SignIn() {
   }
 
   return (
+    <>
+    <section className="welcome">
+      <Logo size={96} decorative />
+      <h1>{COPY.brand}</h1>
+      <div className="tag">{COPY.tagline}</div>
+      <p className="pitch">{COPY.pitch}</p>
+      <ul>{COPY.pillars.map((p) => <li key={p}>{p}</li>)}</ul>
+    </section>
     <main>
       <h2>{t.heading}</h2>
       <p className="sub">{t.intro}</p>
@@ -66,5 +74,6 @@ export function SignIn() {
         </form>
       )}
     </main>
+    </>
   );
 }

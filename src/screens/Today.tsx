@@ -51,7 +51,7 @@ export function Today({ today, startDate, timeZone, checkins, onPosted }: Props)
   }, [existing?.date, existing?.postedAt, existing?.repsAt]);
 
   if (phase.kind === 'unset') {
-    return <main><h2>Hold tight.</h2><p className="sub">{COPY.today.notSet}</p><InstallNudge /></main>;
+    return <main><h2>{COPY.today.notSetHeading}</h2><p className="sub">{COPY.today.notSet}</p><InstallNudge /></main>;
   }
   if (phase.kind === 'before') {
     return <main><h2>Day 0.</h2><p className="sub">{COPY.today.before(formatDate(startDate!))}</p>

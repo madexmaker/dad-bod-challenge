@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="The 42">
+  <!-- Placeholder mark. Replace this file with the real logo (same name), or point Logo in src/ui.tsx at a PNG. -->
+  <circle cx="120" cy="120" r="108" fill="none" stroke="#af9719" stroke-width="8"/>
+  <circle cx="120" cy="120" r="92" fill="none" stroke="#af9719" stroke-width="2" opacity="0.6"/>
+  <text x="120" y="152" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-weight="800" font-size="104" fill="#af9719">42</text>
+</svg>

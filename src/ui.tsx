@@ -32,7 +32,7 @@ export function Header({ today, startDate }: { today: string; startDate: string 
   return (
     <header className="header">
       <div className="brand">
-        <h1>{COPY.brand}</h1>
+        <h1><Logo size={30} decorative /> {COPY.brand}</h1>
         <span className="tagline">{COPY.tagline}</span>
       </div>
       <div className="day">{dayText}</div>
@@ -66,5 +66,21 @@ export function ErrorLine({ error }: { error: string | null }) {
 }
 
 export function Loading() {
-  return <div className="loading">Loading…</div>;
+  return <div className="loading">{COPY.loading}</div>;
+}
+
+/** The 42's mark. Swap public/logo.svg for the real logo when it's ready. */
+export function Logo({ size, decorative }: { size: number; decorative?: boolean }) {
+  return <img className="logo" src="/logo.svg" width={size} height={size} alt={decorative ? '' : 'The 42'} />;
+}
+
+/** Opening screen: shown while the app starts up. */
+export function Splash({ leaving }: { leaving?: boolean }) {
+  return (
+    <div className={`splash${leaving ? ' leaving' : ''}`} role="status" aria-label="The 42 is opening">
+      <Logo size={132} decorative />
+      <div className="splash-name">{COPY.brand}</div>
+      <div className="splash-tag">{COPY.tagline}</div>
+    </div>
+  );
 }
