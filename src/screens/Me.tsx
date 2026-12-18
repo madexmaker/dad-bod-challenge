@@ -4,6 +4,7 @@ import { HITS_TO_KEEP_100 } from '../content/program';
 import { disablePush, enablePush, getMuted, pushState, setMuted, signOut, updateGoal, type PushState, type StoredCheckin } from '../lib/api';
 import { activeFuel, computeStats } from '../lib/rules';
 import { ErrorLine, Loading } from '../ui';
+import { InstallCard } from './InstallCard';
 
 interface Props {
   userId: string;
@@ -136,10 +137,7 @@ function Settings({ userId, onBack }: { userId: string; onBack: () => void }) {
       })}
 
       <h3>On your Home Screen</h3>
-      <div className="card small">
-        <p style={{ marginTop: 0 }}><b>iPhone:</b> open this site in Safari, tap the Share button, then <b>Add to Home Screen</b>. Open The 42 from there to get notifications.</p>
-        <p style={{ marginBottom: 0 }}><b>Android:</b> tap the menu in Chrome, then <b>Install app</b> or <b>Add to Home screen</b>.</p>
-      </div>
+      <InstallCard />
 
       <button className="btn secondary" style={{ marginTop: 24 }} onClick={() => signOut()}>Sign out</button>
     </main>
@@ -150,7 +148,7 @@ const PUSH_COPY: Record<PushState, string> = {
   on: 'Notifications are on for this phone.',
   off: 'Turn on notifications so the reminders reach your phone. Until then, they come by email.',
   blocked: 'Notifications are blocked for The 42. Turn them on in your phone\'s settings. Until then, reminders come by email.',
-  'install-first': 'Add The 42 to your Home Screen first (steps below), then open it from there to turn on notifications. Until then, reminders come by email.',
+  'install-first': 'Add The 42 to your Home Screen first (see below), then open it from there to turn on notifications. Until then, reminders come by email.',
   unsupported: 'This browser can\'t do notifications. Reminders come by email.',
 };
 
