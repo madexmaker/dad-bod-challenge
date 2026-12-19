@@ -80,7 +80,7 @@ export function PhotoSheet({ userId, name, color, photo, photoV, onDone, onClose
   }
 
   async function remove() {
-    if (!window.confirm('Remove your photo? Your initials show instead.')) return;
+    if (!window.confirm('Remove your photo?')) return;
     setBusy(true);
     try {
       await removePhoto(userId, photoV);
@@ -115,7 +115,8 @@ export function PhotoSheet({ userId, name, color, photo, photoV, onDone, onClose
             <div className="photo-now"><Avatar name={name} color={color} photo={photo} size={160} /></div>
             <ErrorLine error={error} />
             <button className="btn" onClick={() => fileRef.current?.click()} disabled={busy}>{photo ? 'Choose a new photo' : 'Choose a photo'}</button>
-            {photo && <button className="btn secondary" style={{ marginTop: 10 }} onClick={remove} disabled={busy}>Remove photo</button>}
+            {photoV && <button className="btn secondary" style={{ marginTop: 10 }} onClick={remove} disabled={busy}>Remove photo</button>}
+            {photo && !photoV && <p className="helper center">This is your Google photo. Choose one to use instead.</p>}
           </>
         )}
         <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ''; }} />

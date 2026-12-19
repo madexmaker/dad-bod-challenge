@@ -22,7 +22,7 @@ export function Me({ userId, today, startDate, timeZone, checkins, profile, onPr
   const [editing, setEditing] = useState(false);
   const colors = useSquadColors();
   const color = profile.squad ? colors.get(profile.squad) ?? null : null;
-  const photo = profile.photoV ? photoUrl(userId, profile.photoV) : null;
+  const photo = profile.photoV ? photoUrl(userId, profile.photoV) : profile.googlePhoto;
   const s = useMemo(() => computeStats(checkins, startDate, today, timeZone), [checkins, startDate, today, timeZone]);
 
   // His own progress across every discipline. Only he and the admins see this.

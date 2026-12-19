@@ -36,6 +36,31 @@ export async function verifyCode(email: string, token: string) {
   if (error) throw new Error(messageOf(error));
 }
 
+/** Is Google sign-in turned on in Supabase? The button shows only when it is. */
+let googleOn: Promise<boolean> | null = null;
+export function googleEnabled(): Promise<boolean> {
+  googleOn ??= !url || !anonKey ? Promise.resolve(false) : fetch(`${url}/auth/v1/settings`, { headers: { apikey: anonKey } })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((j) => !!j?.external?.google)
+    .catch(() => false);
+  return googleOn;
+}
+
+export async function signInWithGoogle() {
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: `${window.location.origin}/`, queryParams: { prompt: 'select_account' } },
+  });
+  if (error) throw new Error(messageOf(error));
+}
+
+/** Copy his Google photo onto his member row (the server reads it from his sign-in record). */
+export async function syncGooglePhoto(): Promise<string | null> {
+  const { data, error } = await supabase.rpc('sync_google_photo');
+  if (error) return null;
+  return (data as string | null) ?? null;
+}
+
 export async function signOut() {
   await supabase.auth.signOut();
 }
@@ -105,12 +130,13 @@ export interface Profile {
   goal: string | null;
   squad: string | null;
   photoV: number | null;
+  googlePhoto: string | null;
 }
 
 export async function myProfile(userId: string): Promise<Profile> {
   const { data, error } = await supabase.from('members').select('*').eq('user_id', userId).single();
   if (error) throw new Error(messageOf(error));
-  return { userId: data.user_id, name: data.name, church: data.church, goal: data.goal, squad: data.squad, photoV: data.photo_v ?? null };
+  return { userId: data.user_id, name: data.name, church: data.church, goal: data.goal, squad: data.squad, photoV: data.photo_v ?? null, googlePhoto: data.google_photo ?? null };
 }
 
 export async function updateGoal(userId: string, goal: string) {
@@ -549,9 +575,11 @@ let photoCache: Promise<Map<string, string>> | null = null;
 const photoListeners = new Set<() => void>();
 export function photos(): Promise<Map<string, string>> {
   photoCache ??= (async () => {
-    const { data, error } = await supabase.from('members').select('user_id,photo_v').not('photo_v', 'is', null);
+    const { data, error } = await supabase.from('members').select('user_id,photo_v,google_photo')
+      .or('photo_v.not.is.null,google_photo.not.is.null');
     if (error) return new Map<string, string>();
-    return new Map((data as { user_id: string; photo_v: number }[]).map((r) => [r.user_id, photoUrl(r.user_id, r.photo_v)]));
+    return new Map((data as { user_id: string; photo_v: number | null; google_photo: string | null }[])
+      .map((r) => [r.user_id, r.photo_v ? photoUrl(r.user_id, r.photo_v) : (r.google_photo as string)]));
   })();
   return photoCache;
 }

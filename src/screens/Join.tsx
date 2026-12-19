@@ -5,6 +5,7 @@ import { ErrorLine } from '../ui';
 
 interface Props {
   defaultEmail: string;
+  defaultName?: string;
   onJoined: () => void;
 }
 
@@ -28,8 +29,8 @@ export function validateJoin(f: {
   return null;
 }
 
-export function Join({ defaultEmail, onJoined }: Props) {
-  const [f, setF] = useState({ name: '', email: defaultEmail, church: '', age: '', weight: '', bodyFat: '', goal: '', commit: false });
+export function Join({ defaultEmail, defaultName = '', onJoined }: Props) {
+  const [f, setF] = useState({ name: defaultName.slice(0, 40), email: defaultEmail, church: '', age: '', weight: '', bodyFat: '', goal: '', commit: false });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const t = COPY.join;

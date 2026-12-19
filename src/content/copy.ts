@@ -15,6 +15,7 @@ export const COPY = {
   signIn: {
     heading: 'Step up.',
     intro: 'Sign in with your email. We\'ll send a 6-digit code. No passwords, no excuses.',
+    introGoogle: 'One tap with Google, or any email and a 6-digit code. No passwords, no excuses.',
     emailLabel: 'Your email',
     send: 'Send my code',
     codeLabel: 'The code from your email',

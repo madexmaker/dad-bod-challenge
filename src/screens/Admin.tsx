@@ -109,7 +109,7 @@ export function Admin({ ctx, onChanged }: { ctx: Context; onChanged: () => void 
                     <Avatar name={r.name} color={r.squad ? colorOf.get(r.squad) : null} photo={pics.get(r.userId)} size={32} />
                     <div>
                       <b>{r.name}</b>{r.isCaptain && ' (Captain)'}{r.isAdmin && ' (Admin)'}<div className="small muted">{r.church}</div>
-                      {pics.get(r.userId) && (
+                      {pics.get(r.userId)?.includes('/avatars/') && (
                         <button type="button" className="linkbtn small" style={{ minHeight: 32, padding: 0 }}
                           onClick={() => window.confirm(`Remove ${r.name}'s photo?`) && run(() => removePhoto(r.userId, versionOf(pics.get(r.userId)!)), 'Photo removed.')}>
                           Remove photo

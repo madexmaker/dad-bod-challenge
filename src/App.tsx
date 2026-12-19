@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import {
-  configured, loadContext, myCheckins, myProfile, supabase,
+  configured, loadContext, myCheckins, myProfile, refreshPhotos, supabase, syncGooglePhoto,
   type Context, type Profile, type StoredCheckin,
 } from './lib/api';
 import { Admin } from './screens/Admin';
@@ -76,6 +76,11 @@ function Main({ user, setUser, ctx, setCtx }: MainProps) {
       setCtx(c);
       if (c.isMember) {
         const [p, ch] = await Promise.all([myProfile(user.id), myCheckins(user.id)]);
+        // Signed in with Google: keep his Google photo on file for when he hasn't uploaded one.
+        if (user.app_metadata?.providers?.includes('google')) {
+          const g = await syncGooglePhoto();
+          if (g !== p.googlePhoto) { p.googlePhoto = g; refreshPhotos(); }
+        }
         setProfile(p);
         setCheckins(ch);
       }
@@ -110,7 +115,7 @@ function Main({ user, setUser, ctx, setCtx }: MainProps) {
     return (
       <div className="app">
         <Header today={ctx.today} startDate={ctx.startDate} />
-        <Join defaultEmail={user.email ?? ''} onJoined={refresh} />
+        <Join defaultEmail={user.email ?? ''} defaultName={(user.user_metadata?.full_name as string | undefined) ?? ''} onJoined={refresh} />
       </div>
     );
   }
@@ -138,7 +143,7 @@ function Main({ user, setUser, ctx, setCtx }: MainProps) {
       )}
       {current === 'captain' && <Captain ctx={ctx} />}
       {current === 'admin' && <Admin ctx={ctx} onChanged={refresh} />}
-      {current === 'join' && <Join defaultEmail={user.email ?? ''} onJoined={refresh} />}
+      {current === 'join' && <Join defaultEmail={user.email ?? ''} defaultName={(user.user_metadata?.full_name as string | undefined) ?? ''} onJoined={refresh} />}
       <div className="tabs">
         <nav>
           {tabs.map((t) => (
