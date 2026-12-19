@@ -42,12 +42,12 @@ export function Me({ userId, today, startDate, timeZone, checkins, goal, onGoalS
         <h2>Me</h2>
         <button className="btn secondary small" onClick={() => setSettings(true)}>Settings</button>
       </div>
-      <div className={`card${s.outOfTheMoney ? ' warn' : ''}`}><b>{status}</b></div>
+      <p className="callout" data-label={s.outOfTheMoney ? 'Heads up' : 'Your $100'}>{status}</p>
 
       <div className="tiles">
         <div className="tile"><div className="big">{s.hits}<span className="small muted">/36</span></div><div className="lbl">hits</div></div>
         <div className="tile"><div className="big">{s.missesLeft}</div><div className="lbl">misses left</div></div>
-        <div className="tile"><div className="big">{s.streak}</div><div className="lbl">day streak</div></div>
+        <div className="tile"><div className={`big${s.streak > 0 ? ' gold' : ''}`}>{s.streak}</div><div className="lbl">day streak</div></div>
         <div className="tile"><div className="big">{s.totalReps.toLocaleString()}</div><div className="lbl">total reps</div></div>
       </div>
 
@@ -58,9 +58,15 @@ export function Me({ userId, today, startDate, timeZone, checkins, goal, onGoalS
             title={`Day ${i + 1}: ${cell.replace('today-hit', 'today, hit')}`}>{i + 1}</span>
         ))}
       </div>
+      <div className="legend" aria-hidden>
+        <span><i style={{ background: 'var(--ink)' }} />Hit</span>
+        <span><i style={{ background: 'var(--card)', boxShadow: 'inset 0 0 0 2px var(--danger)' }} />Missed</span>
+        <span><i style={{ boxShadow: 'inset 0 0 0 2px var(--gold-light)' }} />Today</span>
+        <span><i style={{ background: '#000', boxShadow: 'inset 0 0 0 1px #444' }} />Ahead</span>
+      </div>
 
       <h3>Every discipline</h3>
-      <div className="card small">
+      <div className="card kv">
         <div className="spread"><span>Check-ins posted</span><b>{discipline.posted}</b></div>
         <div className="spread"><span>Fuel rules kept</span><b>{discipline.fuelKept} of {discipline.fuelPossible}</b></div>
         <div className="spread"><span>Chapters read</span><b>{discipline.words}</b></div>

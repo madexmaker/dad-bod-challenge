@@ -13,8 +13,8 @@ export default defineConfig({
         name: 'The 42',
         short_name: 'The 42',
         description: 'Six weeks. Dad bod to father figure.',
-        theme_color: '#1d1d1d',
-        background_color: '#1d1d1d',
+        theme_color: '#0e0e0e',
+        background_color: '#0e0e0e',
         display: 'standalone',
         start_url: '/',
         icons: [

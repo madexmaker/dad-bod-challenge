@@ -5,7 +5,7 @@ import { postCheckin, type StoredCheckin } from '../lib/api';
 import {
   activeFuel, challengePhase, computeStats, dateForDay, type DayCell, readingFor, repsComplete, requiredReps, weekFor,
 } from '../lib/rules';
-import { ErrorLine, formatDate, Logo } from '../ui';
+import { ErrorLine, formatDate, TopBar } from '../ui';
 import { InstallNudge } from './InstallCard';
 
 interface Props {
@@ -40,11 +40,6 @@ export function Today({ today, startDate, timeZone, checkins, onPosted }: Props)
   const [result, setResult] = useState<string | null>(null);
 
   useEffect(() => {
-    document.body.classList.add('dark');
-    return () => document.body.classList.remove('dark');
-  }, []);
-
-  useEffect(() => {
     setReps(existing?.reps ?? {});
     setFuel(existing?.fuel ?? {});
     setWord(existing?.word ?? false);
@@ -56,15 +51,16 @@ export function Today({ today, startDate, timeZone, checkins, onPosted }: Props)
   }, [existing?.date, existing?.postedAt, existing?.repsAt]);
 
   if (phase.kind === 'unset') {
-    return <main><h2>{COPY.today.notSetHeading}</h2><p className="sub">{COPY.today.notSet}</p><InstallNudge /></main>;
+    return <main className="t2"><TopBar right={formatDate(today)} /><h2>{COPY.today.notSetHeading}</h2><p className="sub">{COPY.today.notSet}</p><InstallNudge /></main>;
   }
   if (phase.kind === 'before') {
-    return <main><h2>Day 0.</h2><p className="sub">{COPY.today.before(formatDate(startDate!))}</p>
+    return <main className="t2"><TopBar right={formatDate(today)} /><h2>Day 0.</h2><p className="sub">{COPY.today.before(formatDate(startDate!))}</p>
       <div className="card"><b>Day 1:</b> 25 push-ups. Water is your only drink. Read John 1.</div><InstallNudge /></main>;
   }
   if (phase.kind === 'done') {
     return (
-      <main>
+      <main className="t2">
+        <TopBar right={formatDate(today)} />
         <h2>{stats.outOfTheMoney ? COPY.today.doneOut : COPY.today.doneKept}</h2>
         <div className="tiles">
           <div className="tile"><div className="big">{stats.hits}</div><div className="lbl">days hit</div></div>
@@ -99,10 +95,7 @@ export function Today({ today, startDate, timeZone, checkins, onPosted }: Props)
 
   return (
     <main className="t2">
-      <div className="t2-top">
-        <span className="t2-brand"><Logo size={22} decorative /> {COPY.brand}</span>
-        <span className="t2-date">{formatDate(today)}</span>
-      </div>
+      <TopBar right={formatDate(today)} />
 
       <div className="t2-eyebrow">Week {week.number} <span aria-hidden>·</span> {week.theme}</div>
       <h2 className="t2-day">Day {day}<span className="t2-of"> of 42</span></h2>

@@ -23,9 +23,9 @@ export function Stats({ ctx }: { ctx: Context }) {
       <p className="sub">{t.sub}</p>
 
       {!started ? (
-        <div className="card warn">{t.before(s.men)}</div>
+        <p className="callout" data-label="Before Day 1">{t.before(s.men)}</p>
       ) : s.day <= 42 && (
-        <div className={`card${s.hitToday < s.men ? ' warn' : ''}`}>
+        <div className="callout" data-label={`Day ${s.day}`}>
           <div>{t.today(s.hitToday, s.men)}</div>
           <div className="meter" role="img" aria-label={`${s.hitToday} of ${s.men} men have hit today`}>
             <span style={{ width: `${s.men ? (s.hitToday / s.men) * 100 : 0}%` }} />
