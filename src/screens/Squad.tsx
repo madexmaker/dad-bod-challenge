@@ -8,7 +8,7 @@ import {
   type BoardRow, type Comment, type Context, type FeedItem, type IndividualRow, type SquadRow,
 } from '../lib/api';
 import { activeFuel, requiredReps } from '../lib/rules';
-import { ErrorLine, Loading, squadLabel } from '../ui';
+import { Avatar, ErrorLine, Loading, SquadDot, squadLabel, useSquadColors } from '../ui';
 
 interface Props {
   ctx: Context;
@@ -42,6 +42,7 @@ function MySquad({ ctx, userId, onSquadChanged }: Props) {
   const [feed, setFeed] = useState<FeedItem[]>([]);
   const [comments, setComments] = useState<Comment[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const colors = useSquadColors();
 
   const load = useCallback(async () => {
     if (!letter) return;
@@ -67,10 +68,11 @@ function MySquad({ ctx, userId, onSquadChanged }: Props) {
   const label = squadLabel(letter, ctx.squadName, ctx.squadEmoji);
   const live = ctx.squadMen >= 3;
   const names = new Map(board.map((m) => [m.userId, m.name]));
+  const color = colors.get(letter) ?? null;
 
   return (
     <>
-      <h2>{label}</h2>
+      <h2 className="with-dot"><SquadDot color={color} />{label}</h2>
       <p className="sub">{live ? COPY.squad.live(`Squad ${letter}`, ctx.squadMen) : COPY.squad.forming(`Squad ${letter}`, ctx.squadMen)}</p>
       <ErrorLine error={error} />
       {live && <Identity ctx={ctx} onSaved={onSquadChanged} />}
@@ -81,14 +83,19 @@ function MySquad({ ctx, userId, onSquadChanged }: Props) {
           {board.map((m) => (
             <tr key={m.userId} className={m.userId === userId ? 'me' : ''}>
               <td>
-                <b>{m.name}</b>{m.isCaptain && <span className="pill" style={{ marginLeft: 6 }}>Captain</span>}
-                <div className="small muted">{m.church}{m.goal ? ` · ${m.goal}` : ''}</div>
-                {(m.hitToday || m.outOfTheMoney) && (
-                  <div className="chips">
-                    {m.hitToday && <span className="pill gold">Today ✓</span>}
-                    {m.outOfTheMoney && <span className="pill out">Out of the money</span>}
+                <div className="who">
+                  <Avatar name={m.name} color={color} />
+                  <div>
+                    <b className="name">{m.name}</b>{m.isCaptain && <span className="pill" style={{ marginLeft: 6 }}>Captain</span>}
+                    <div className="small muted">{m.church}{m.goal ? ` · ${m.goal}` : ''}</div>
+                    {(m.hitToday || m.outOfTheMoney) && (
+                      <div className="chips">
+                        {m.hitToday && <span className="pill gold">Today ✓</span>}
+                        {m.outOfTheMoney && <span className="pill out">Out of the money</span>}
+                      </div>
+                    )}
                   </div>
-                )}
+                </div>
               </td>
               <td className="num"><b>{m.hits}</b>/36<div className="small muted">{m.streak} streak</div></td>
             </tr>
@@ -99,15 +106,15 @@ function MySquad({ ctx, userId, onSquadChanged }: Props) {
       <h3>Feed</h3>
       {feed.length === 0 && <p className="muted">No check-ins yet. Be the first.</p>}
       {feed.map((item, i) => (
-        <FeedCard key={`${item.userId}-${item.date}`} item={item} index={i} userId={userId} names={names}
+        <FeedCard key={`${item.userId}-${item.date}`} item={item} index={i} userId={userId} names={names} color={color}
           comments={comments.filter((c) => c.toUser === item.userId && c.date === item.date)} onChange={load} />
       ))}
     </>
   );
 }
 
-function FeedCard({ item, index, userId, names, comments, onChange }: {
-  item: FeedItem; index: number; userId: string; names: Map<string, string>; comments: Comment[]; onChange: () => void;
+function FeedCard({ item, index, userId, names, color, comments, onChange }: {
+  item: FeedItem; index: number; userId: string; names: Map<string, string>; color: string | null; comments: Comment[]; onChange: () => void;
 }) {
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -131,8 +138,12 @@ function FeedCard({ item, index, userId, names, comments, onChange }: {
   }
 
   return (
-    <article className="card">
-      <div className="spread"><b>{item.name}</b><span className="small muted">Day {item.day}</span></div>
+    <article className="card post">
+      <header className="post-head">
+        <Avatar name={item.name} color={color} size={44} />
+        <b className="name">{item.name}</b>
+        <span className="small muted">Day {item.day}</span>
+      </header>
       {item.feel && <div className="feel">{item.feel}</div>}
       <span className={item.counts ? 'pill gold' : 'pill'}>{item.counts ? 'Day counts ✓' : 'Doesn\'t count yet'}</span>
       <div className="chips">
@@ -140,19 +151,29 @@ function FeedCard({ item, index, userId, names, comments, onChange }: {
         {item.fuel && activeFuel(item.day).map((k) => <span key={k} className={`chip${item.fuel![k] ? ' done' : ''}`}>{fuelLabel[k]}</span>)}
         {item.word != null && <span className={`chip${item.word ? ' done' : ''}`}>Word</span>}
       </div>
-      {item.note && <p>{item.note}</p>}
-      {comments.map((c) => (
-        <div key={c.id} className="comment spread">
-          <span><b>{names.get(c.byUser) ?? 'Admin'}</b>{c.text}</span>
-          {c.byUser === userId && (
-            <button className="linkbtn small" onClick={async () => { await deleteComment(c.id); onChange(); }}>Delete</button>
-          )}
-        </div>
-      ))}
-      <form onSubmit={send} className="row" style={{ marginTop: 8 }}>
-        <input type="text" maxLength={500} placeholder={placeholder} value={text} onChange={(e) => setText(e.target.value)} aria-label="Comment" />
-        <button className="btn small" disabled={!text.trim()}>Send</button>
-      </form>
+      {item.note && <p className="caption">{item.note}</p>}
+
+      <div className="thread" aria-label={`Comments on ${item.name}'s check-in`}>
+        {comments.map((c) => {
+          const who = names.get(c.byUser);
+          return (
+            <div key={c.id} className="comment">
+              <Avatar name={who ?? 'Admin'} color={who ? color : null} size={28} />
+              <div className="comment-body">
+                <b className="name">{who ?? 'Admin'}</b>
+                <span>{c.text}</span>
+              </div>
+              {c.byUser === userId && (
+                <button className="linkbtn small" onClick={async () => { await deleteComment(c.id); onChange(); }}>Delete</button>
+              )}
+            </div>
+          );
+        })}
+        <form onSubmit={send} className="row comment-form">
+          <input type="text" maxLength={500} placeholder={placeholder} value={text} onChange={(e) => setText(e.target.value)} aria-label="Comment" />
+          <button className="btn small" disabled={!text.trim()}>Send</button>
+        </form>
+      </div>
       <ErrorLine error={error} />
     </article>
   );
@@ -253,6 +274,7 @@ function MenBoard({ userId }: { userId: string }) {
   const [error, setError] = useState<string | null>(null);
   useEffect(() => { leaderboardIndividuals().then(setRows).catch((e) => setError((e as Error).message)); }, []);
   const mine = useMemo(() => rows?.find((r) => r.userId === userId), [rows, userId]);
+  const colors = useSquadColors();
   if (!rows) return <><ErrorLine error={error} /><Loading /></>;
   return (
     <>
@@ -264,7 +286,12 @@ function MenBoard({ userId }: { userId: string }) {
           {rows.map((r) => (
             <tr key={r.userId} className={r.userId === userId ? 'me' : ''}>
               <td>{r.rank}</td>
-              <td><b>{r.name}</b><div className="small muted">{r.church}{r.squad ? ` · Squad ${r.squad}` : ''}</div></td>
+              <td>
+                <div className="who">
+                  <Avatar name={r.name} color={r.squad ? colors.get(r.squad) : null} size={36} />
+                  <div><b className="name">{r.name}</b><div className="small muted">{r.church}{r.squad ? ` · Squad ${r.squad}` : ''}</div></div>
+                </div>
+              </td>
               <td className="num"><b>{r.points}</b><div className="small muted">{r.hits} hits · {r.streak} streak</div></td>
             </tr>
           ))}
@@ -278,6 +305,7 @@ function SquadsBoard({ mine }: { mine: string | null }) {
   const [rows, setRows] = useState<SquadRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => { leaderboardSquads().then(setRows).catch((e) => setError((e as Error).message)); }, []);
+  const colors = useSquadColors();
   if (!rows) return <><ErrorLine error={error} /><Loading /></>;
   return (
     <>
@@ -289,7 +317,7 @@ function SquadsBoard({ mine }: { mine: string | null }) {
           {rows.map((r) => (
             <tr key={r.letter} className={r.letter === mine ? 'me' : ''}>
               <td>{r.rank}</td>
-              <td><b>{squadLabel(r.letter, r.name, r.emoji)}</b><div className="small muted">{r.men} men</div></td>
+              <td><b className="name with-dot"><SquadDot color={colors.get(r.letter)} />{squadLabel(r.letter, r.name, r.emoji)}</b><div className="small muted">{r.men} men</div></td>
               <td className="num"><b>{r.score}</b><div className="small muted">{r.total} total</div></td>
             </tr>
           ))}

@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { onSquadColors, squadColors } from './lib/api';
 import { COPY } from './content/copy';
 import { challengePhase } from './lib/rules';
 
@@ -71,4 +72,56 @@ export function Splash({ leaving }: { leaving?: boolean }) {
       <div className="splash-tag">{COPY.tagline}</div>
     </div>
   );
+}
+
+/** The palette admins pick squad colors from. Each one carries dark initials at AA contrast. */
+export const SQUAD_COLORS: { key: string; label: string; hex: string }[] = [
+  { key: 'gold', label: 'Gold', hex: '#d6c774' },
+  { key: 'sky', label: 'Sky', hex: '#86b8e3' },
+  { key: 'sage', label: 'Sage', hex: '#94c99e' },
+  { key: 'coral', label: 'Coral', hex: '#eb9781' },
+  { key: 'lilac', label: 'Lilac', hex: '#bba6e6' },
+  { key: 'sand', label: 'Sand', hex: '#dcb894' },
+  { key: 'teal', label: 'Teal', hex: '#72c7c0' },
+  { key: 'rose', label: 'Rose', hex: '#e6a0bd' },
+];
+const HEX = Object.fromEntries(SQUAD_COLORS.map((c) => [c.key, c.hex]));
+export const colorHex = (key: string | null | undefined): string | null => (key ? HEX[key] ?? null : null);
+
+/** Squad letter to color key, kept fresh when an admin changes one. */
+export function useSquadColors(): Map<string, string> {
+  const [map, setMap] = useState<Map<string, string>>(new Map());
+  useEffect(() => {
+    let live = true;
+    const load = () => squadColors().then((m) => live && setMap(m));
+    load();
+    const off = onSquadColors(load);
+    return () => { live = false; off(); };
+  }, []);
+  return map;
+}
+
+export function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '?';
+  const first = [...parts[0]][0] ?? '';
+  const last = parts.length > 1 ? [...parts[parts.length - 1]][0] ?? '' : '';
+  return (first + last).toUpperCase();
+}
+
+/** A man's picture: a circle with his initials, in his squad's color. */
+export function Avatar({ name, color, size = 40 }: { name: string; color?: string | null; size?: number }) {
+  const hex = colorHex(color);
+  return (
+    <span className="avatar" aria-hidden
+      style={{ width: size, height: size, fontSize: Math.round(size * 0.38), background: hex ?? '#2e2e2e', color: hex ? '#0e0e0e' : '#f2f2f2' }}>
+      {initials(name)}
+    </span>
+  );
+}
+
+/** A small dot in a squad's color, next to its name. */
+export function SquadDot({ color }: { color?: string | null }) {
+  const hex = colorHex(color);
+  return hex ? <span className="squad-dot" aria-hidden style={{ background: hex }} /> : null;
 }

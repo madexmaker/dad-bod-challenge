@@ -452,10 +452,33 @@ export const removeAdmin = (email: string) => rpc<void>('remove_admin_by_email',
 export const changeAdmin = (oldEmail: string, newEmail: string) =>
   rpc<string>('change_admin', { p_old_email: oldEmail, p_new_email: newEmail });
 
-export async function allSquads(): Promise<{ letter: string; name: string | null; emoji: string | null; captain: string | null }[]> {
-  const { data, error } = await supabase.from('squads').select('letter,name,emoji,captain').order('letter');
+export interface SquadInfo { letter: string; name: string | null; emoji: string | null; captain: string | null; color: string | null }
+
+export async function allSquads(): Promise<SquadInfo[]> {
+  const { data, error } = await supabase.from('squads').select('letter,name,emoji,captain,color').order('letter');
   if (error) throw new Error(messageOf(error));
   return data;
+}
+
+export const setSquadColor = (letter: string, color: string | null) =>
+  rpc<void>('set_squad_color', { p_letter: letter, p_color: color });
+
+// Squad colors, loaded once and shared. Admin changes call refreshSquadColors().
+let colorCache: Promise<Map<string, string>> | null = null;
+const colorListeners = new Set<() => void>();
+export function squadColors(): Promise<Map<string, string>> {
+  colorCache ??= allSquads()
+    .then((rows) => new Map(rows.filter((r) => r.color).map((r) => [r.letter, r.color as string])))
+    .catch(() => new Map());
+  return colorCache;
+}
+export function refreshSquadColors() {
+  colorCache = null;
+  colorListeners.forEach((f) => f());
+}
+export function onSquadColors(f: () => void): () => void {
+  colorListeners.add(f);
+  return () => { colorListeners.delete(f); };
 }
 
 // ---------------------------------------------------------------- stats

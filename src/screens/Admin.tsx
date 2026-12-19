@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  addAdmin, adminRoster, allSquads, assignSquad, changeAdmin, listAdmins, removeAdmin, setCaptain, setStartDate,
+  addAdmin, adminRoster, allSquads, assignSquad, changeAdmin, listAdmins, refreshSquadColors, removeAdmin, setCaptain, setSquadColor, setStartDate,
+  type SquadInfo,
   type AdminEntry, type Context, type RosterRow,
 } from '../lib/api';
-import { ErrorLine, formatDate, Loading, squadLabel } from '../ui';
+import { ErrorLine, formatDate, Loading, SQUAD_COLORS, SquadDot, squadLabel } from '../ui';
 
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 
-interface SquadInfo { letter: string; name: string | null; emoji: string | null; captain: string | null }
 
 export function Admin({ ctx, onChanged }: { ctx: Context; onChanged: () => void }) {
   const [roster, setRoster] = useState<RosterRow[] | null>(null);
@@ -66,7 +66,7 @@ export function Admin({ ctx, onChanged }: { ctx: Context; onChanged: () => void 
           const n = men.length;
           return (
             <div key={s.letter} className="card" style={{ margin: 0 }}>
-              <b>{squadLabel(s.letter, s.name, s.emoji)}</b>
+              <b className="name"><SquadDot color={s.color} />{squadLabel(s.letter, s.name, s.emoji)}</b>
               <div className="small muted">Squad {s.letter} · {n} of 5 men · {n >= 5 ? 'full' : n >= 3 ? 'live' : 'forming'}</div>
               <label className="field small" style={{ margin: '8px 0 0' }}><span>Captain</span>
                 <select value={s.captain ?? ''} onChange={(e) => run(() => setCaptain(s.letter, e.target.value || null), 'Captain set.')}>
@@ -74,6 +74,19 @@ export function Admin({ ctx, onChanged }: { ctx: Context; onChanged: () => void 
                   {men.map((m) => <option key={m.userId} value={m.userId}>{m.name}</option>)}
                 </select>
               </label>
+              <div className="field small" style={{ margin: '10px 0 0' }} role="group" aria-label={`Color for Squad ${s.letter}`}>
+                <span className="small muted">Color</span>
+                <div className="swatches">
+                  {SQUAD_COLORS.map((c) => (
+                    <button key={c.key} type="button" className="swatch" style={{ background: c.hex }} aria-label={c.label} aria-pressed={s.color === c.key}
+                      onClick={() => run(async () => { await setSquadColor(s.letter, c.key); refreshSquadColors(); }, `Squad ${s.letter} is ${c.label.toLowerCase()}.`)}>
+                      {s.color === c.key ? '✓' : ''}
+                    </button>
+                  ))}
+                  <button type="button" className="swatch none" aria-label="No color" aria-pressed={!s.color}
+                    onClick={() => run(async () => { await setSquadColor(s.letter, null); refreshSquadColors(); }, `Squad ${s.letter} has no color.`)}>×</button>
+                </div>
+              </div>
             </div>
           );
         })}

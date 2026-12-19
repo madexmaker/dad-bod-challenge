@@ -109,10 +109,33 @@ textarea { min-height: 96px; resize: vertical; }
 .board tr.me td { background: color-mix(in srgb, var(--gold-light) 10%, transparent); }
 .board tr.me td:first-child { box-shadow: inset 3px 0 0 var(--gold-light); }
 
-/* Feed */
-.feel { font-size: 32px; font-weight: 800; letter-spacing: -0.015em; margin: 6px 0 8px; word-break: break-word; }
-.comment { border-top: 1px solid #262626; padding: 10px 0; font-size: 15px; }
-.comment b { margin-right: 6px; }
+/* People */
+.avatar { display: inline-grid; place-items: center; flex: none; border-radius: 50%; font-weight: 800; letter-spacing: 0.02em; line-height: 1; user-select: none; }
+.name { font-weight: 800; }
+.who { display: flex; align-items: flex-start; gap: 12px; }
+.who > .avatar { margin-top: 1px; }
+.squad-dot { display: inline-block; width: 0.5em; height: 0.5em; border-radius: 50%; margin-right: 0.35em; vertical-align: 0.12em; flex: none; }
+h2.with-dot .squad-dot { width: 16px; height: 16px; margin-right: 10px; vertical-align: 6px; }
+
+/* Feed: the man's post on top, the squad's comments in a darker thread below */
+.post-head { display: flex; align-items: center; gap: 12px; }
+.post-head .name { font-size: 18px; flex: 1; }
+.feel { font-size: 32px; font-weight: 800; letter-spacing: -0.015em; margin: 12px 0 8px; word-break: break-word; }
+.caption { font-size: 17px; line-height: 1.45; margin: 12px 0 4px; }
+.thread { margin: 14px -16px -16px; padding: 4px 16px 14px; background: #141414; border-radius: 0 0 var(--radius) var(--radius); border-top: 1px solid #262626; }
+.comment { display: flex; align-items: flex-start; gap: 10px; padding: 12px 0; border-bottom: 1px solid #222; }
+.comment-body { flex: 1; font-size: 15px; line-height: 1.4; color: #cfcfcf; }
+.comment-body .name { display: block; color: var(--ink); font-size: 14px; margin-bottom: 1px; }
+.comment .linkbtn { min-height: 32px; padding: 0; font-size: 13px; }
+.comment-form { margin-top: 12px; }
+.comment-form input { background: #0e0e0e; }
+
+/* Color swatches (admin) */
+.swatches { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.swatch { width: 32px; height: 32px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; box-shadow: inset 0 0 0 1px #3a3a3a; background: transparent;
+  display: grid; place-items: center; color: #0e0e0e; font-size: 14px; font-weight: 800; }
+.swatch.none { color: var(--muted); }
+.swatch[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--ink); }
 
 /* Callout: a card with a small gold label on top */
 .callout { background: var(--card); border-radius: var(--radius); padding: 14px 16px; margin: 12px 0; font-size: 16px; line-height: 1.4; font-weight: 600; }
