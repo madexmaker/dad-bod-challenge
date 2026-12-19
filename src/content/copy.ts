@@ -9,6 +9,7 @@ export const COPY = {
     'Daily reps that climb every two weeks.',
     'One Bible chapter a day.',
     'Fuel rules and a squad of 5.',
+    'Never miss two days in a row.',
     'Hit 36 of 42 days and your $100 comes back.',
   ],
   loading: 'Warming up…',
