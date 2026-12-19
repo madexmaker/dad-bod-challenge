@@ -130,6 +130,18 @@ h2.with-dot .squad-dot { width: 16px; height: 16px; margin-right: 10px; vertical
 .comment-form { margin-top: 12px; }
 .comment-form input { background: #0e0e0e; }
 
+/* Me: profile row and photo editor */
+.profile { display: flex; align-items: center; gap: 14px; margin: 6px 0 14px; }
+.profile-text { flex: 1; min-width: 0; }
+.profile-text .name { font-size: 22px; display: block; }
+img.avatar { object-fit: cover; display: block; }
+.photo-sheet { text-align: left; }
+.photo-now { display: grid; place-items: center; margin: 22px 0; }
+.crop { position: relative; margin: 20px auto 0; border-radius: 50%; overflow: hidden; touch-action: none; cursor: grab; background: #000;
+  box-shadow: 0 0 0 2px var(--line); }
+.crop img { position: absolute; top: 0; left: 0; max-width: none; user-select: none; -webkit-user-drag: none; pointer-events: none; }
+.zoom { width: 100%; margin: 6px 0 18px; accent-color: var(--gold-light); }
+
 /* Color swatches (admin) */
 .swatches { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .swatch { width: 32px; height: 32px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; box-shadow: inset 0 0 0 1px #3a3a3a; background: transparent;

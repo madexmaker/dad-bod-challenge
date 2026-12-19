@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { onSquadColors, squadColors } from './lib/api';
+import { onPhotos, onSquadColors, photos, squadColors } from './lib/api';
 import { COPY } from './content/copy';
 import { challengePhase } from './lib/rules';
 
@@ -102,6 +102,19 @@ export function useSquadColors(): Map<string, string> {
   return map;
 }
 
+/** Man's user id to photo URL, kept fresh when someone uploads or removes one. */
+export function usePhotos(): Map<string, string> {
+  const [map, setMap] = useState<Map<string, string>>(new Map());
+  useEffect(() => {
+    let live = true;
+    const load = () => photos().then((m) => live && setMap(m));
+    load();
+    const off = onPhotos(load);
+    return () => { live = false; off(); };
+  }, []);
+  return map;
+}
+
 export function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return '?';
@@ -110,9 +123,14 @@ export function initials(name: string): string {
   return (first + last).toUpperCase();
 }
 
-/** A man's picture: a circle with his initials, in his squad's color. */
-export function Avatar({ name, color, size = 40 }: { name: string; color?: string | null; size?: number }) {
+/** A man's picture: his photo, or a circle with his initials in his squad's color. */
+export function Avatar({ name, color, photo, size = 40 }: { name: string; color?: string | null; photo?: string | null; size?: number }) {
+  const [broken, setBroken] = useState(false);
   const c = color ? BY_KEY[color] : undefined;
+  if (photo && !broken) {
+    return <img className="avatar" src={photo} alt="" width={size} height={size} loading="lazy" onError={() => setBroken(true)}
+      style={{ width: size, height: size, boxShadow: c ? `0 0 0 2px ${c.hex}` : undefined }} />;
+  }
   return (
     <span className="avatar" aria-hidden
       style={{ width: size, height: size, fontSize: Math.round(size * 0.38), background: c?.hex ?? '#2e2e2e', color: c?.ink ?? '#f2f2f2' }}>

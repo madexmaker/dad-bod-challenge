@@ -8,7 +8,7 @@ import {
   type BoardRow, type Comment, type Context, type FeedItem, type IndividualRow, type SquadRow,
 } from '../lib/api';
 import { activeFuel, requiredReps } from '../lib/rules';
-import { Avatar, ErrorLine, Loading, SquadDot, squadLabel, useSquadColors } from '../ui';
+import { Avatar, ErrorLine, Loading, SquadDot, squadLabel, usePhotos, useSquadColors } from '../ui';
 
 interface Props {
   ctx: Context;
@@ -43,6 +43,7 @@ function MySquad({ ctx, userId, onSquadChanged }: Props) {
   const [comments, setComments] = useState<Comment[]>([]);
   const [error, setError] = useState<string | null>(null);
   const colors = useSquadColors();
+  const pics = usePhotos();
 
   const load = useCallback(async () => {
     if (!letter) return;
@@ -84,7 +85,7 @@ function MySquad({ ctx, userId, onSquadChanged }: Props) {
             <tr key={m.userId} className={m.userId === userId ? 'me' : ''}>
               <td>
                 <div className="who">
-                  <Avatar name={m.name} color={color} />
+                  <Avatar name={m.name} color={color} photo={pics.get(m.userId)} />
                   <div>
                     <b className="name">{m.name}</b>{m.isCaptain && <span className="pill" style={{ marginLeft: 6 }}>Captain</span>}
                     <div className="small muted">{m.church}{m.goal ? ` · ${m.goal}` : ''}</div>
@@ -106,15 +107,15 @@ function MySquad({ ctx, userId, onSquadChanged }: Props) {
       <h3>Feed</h3>
       {feed.length === 0 && <p className="muted">No check-ins yet. Be the first.</p>}
       {feed.map((item, i) => (
-        <FeedCard key={`${item.userId}-${item.date}`} item={item} index={i} userId={userId} names={names} color={color}
+        <FeedCard key={`${item.userId}-${item.date}`} item={item} index={i} userId={userId} names={names} color={color} pics={pics}
           comments={comments.filter((c) => c.toUser === item.userId && c.date === item.date)} onChange={load} />
       ))}
     </>
   );
 }
 
-function FeedCard({ item, index, userId, names, color, comments, onChange }: {
-  item: FeedItem; index: number; userId: string; names: Map<string, string>; color: string | null; comments: Comment[]; onChange: () => void;
+function FeedCard({ item, index, userId, names, color, pics, comments, onChange }: {
+  item: FeedItem; index: number; userId: string; names: Map<string, string>; color: string | null; pics: Map<string, string>; comments: Comment[]; onChange: () => void;
 }) {
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -140,7 +141,7 @@ function FeedCard({ item, index, userId, names, color, comments, onChange }: {
   return (
     <article className="card post">
       <header className="post-head">
-        <Avatar name={item.name} color={color} size={44} />
+        <Avatar name={item.name} color={color} photo={pics.get(item.userId)} size={44} />
         <b className="name">{item.name}</b>
         <span className="small muted">Day {item.day}</span>
       </header>
@@ -158,7 +159,7 @@ function FeedCard({ item, index, userId, names, color, comments, onChange }: {
           const who = names.get(c.byUser);
           return (
             <div key={c.id} className="comment">
-              <Avatar name={who ?? 'Admin'} color={who ? color : null} size={28} />
+              <Avatar name={who ?? 'Admin'} color={who ? color : null} photo={pics.get(c.byUser)} size={28} />
               <div className="comment-body">
                 <b className="name">{who ?? 'Admin'}</b>
                 <span>{c.text}</span>
@@ -275,6 +276,7 @@ function MenBoard({ userId }: { userId: string }) {
   useEffect(() => { leaderboardIndividuals().then(setRows).catch((e) => setError((e as Error).message)); }, []);
   const mine = useMemo(() => rows?.find((r) => r.userId === userId), [rows, userId]);
   const colors = useSquadColors();
+  const pics = usePhotos();
   if (!rows) return <><ErrorLine error={error} /><Loading /></>;
   return (
     <>
@@ -288,7 +290,7 @@ function MenBoard({ userId }: { userId: string }) {
               <td>{r.rank}</td>
               <td>
                 <div className="who">
-                  <Avatar name={r.name} color={r.squad ? colors.get(r.squad) : null} size={36} />
+                  <Avatar name={r.name} color={r.squad ? colors.get(r.squad) : null} photo={pics.get(r.userId)} size={36} />
                   <div><b className="name">{r.name}</b><div className="small muted">{r.church}{r.squad ? ` · Squad ${r.squad}` : ''}</div></div>
                 </div>
               </td>

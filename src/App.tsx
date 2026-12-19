@@ -134,7 +134,7 @@ function Main({ user, setUser, ctx, setCtx }: MainProps) {
       {current === 'stats' && <Stats ctx={ctx} />}
       {current === 'me' && profile && (
         <Me userId={user.id} today={ctx.today} startDate={ctx.startDate} timeZone={ctx.timeZone} checkins={checkins}
-          goal={profile.goal} onGoalSaved={(goal) => setProfile({ ...profile, goal })} />
+          profile={profile} onProfile={setProfile} />
       )}
       {current === 'captain' && <Captain ctx={ctx} />}
       {current === 'admin' && <Admin ctx={ctx} onChanged={refresh} />}

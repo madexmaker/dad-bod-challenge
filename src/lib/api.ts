@@ -104,12 +104,13 @@ export interface Profile {
   church: string;
   goal: string | null;
   squad: string | null;
+  photoV: number | null;
 }
 
 export async function myProfile(userId: string): Promise<Profile> {
   const { data, error } = await supabase.from('members').select('*').eq('user_id', userId).single();
   if (error) throw new Error(messageOf(error));
-  return { userId: data.user_id, name: data.name, church: data.church, goal: data.goal, squad: data.squad };
+  return { userId: data.user_id, name: data.name, church: data.church, goal: data.goal, squad: data.squad, photoV: data.photo_v ?? null };
 }
 
 export async function updateGoal(userId: string, goal: string) {
@@ -515,4 +516,50 @@ export async function globalStats(): Promise<GlobalStats> {
     byDay: (r.by_day as { day: number; hit: number }[]) ?? [],
     byChurch: (r.by_church as { name: string; men: number; reps: number }[]) ?? [],
   };
+}
+
+// ---------------------------------------------------------------- photos
+
+const AVATARS = 'avatars';
+const photoPath = (userId: string, v: number) => `${userId}/${v}.jpg`;
+export const photoUrl = (userId: string, v: number) => supabase.storage.from(AVATARS).getPublicUrl(photoPath(userId, v)).data.publicUrl;
+
+/** Upload a man's new photo (already a small square JPEG), point his profile at it, then drop the old file. */
+export async function uploadPhoto(userId: string, jpeg: Blob, oldV: number | null): Promise<number> {
+  const v = Date.now();
+  const up = await supabase.storage.from(AVATARS).upload(photoPath(userId, v), jpeg, { contentType: 'image/jpeg', cacheControl: '31536000' });
+  if (up.error) throw new Error(up.error.message);
+  const { error } = await supabase.from('members').update({ photo_v: v }).eq('user_id', userId);
+  if (error) throw new Error(messageOf(error));
+  if (oldV) await supabase.storage.from(AVATARS).remove([photoPath(userId, oldV)]);
+  refreshPhotos();
+  return v;
+}
+
+/** Remove a photo. A man removes his own; an admin can remove anyone's. */
+export async function removePhoto(userId: string, v: number | null): Promise<void> {
+  const { error } = await supabase.from('members').update({ photo_v: null }).eq('user_id', userId);
+  if (error) throw new Error(messageOf(error));
+  if (v) await supabase.storage.from(AVATARS).remove([photoPath(userId, v)]);
+  refreshPhotos();
+}
+
+// Everyone's photo URLs, loaded once and shared.
+let photoCache: Promise<Map<string, string>> | null = null;
+const photoListeners = new Set<() => void>();
+export function photos(): Promise<Map<string, string>> {
+  photoCache ??= (async () => {
+    const { data, error } = await supabase.from('members').select('user_id,photo_v').not('photo_v', 'is', null);
+    if (error) return new Map<string, string>();
+    return new Map((data as { user_id: string; photo_v: number }[]).map((r) => [r.user_id, photoUrl(r.user_id, r.photo_v)]));
+  })();
+  return photoCache;
+}
+export function refreshPhotos() {
+  photoCache = null;
+  photoListeners.forEach((f) => f());
+}
+export function onPhotos(f: () => void): () => void {
+  photoListeners.add(f);
+  return () => { photoListeners.delete(f); };
 }

@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { COPY, NOTIFICATIONS } from '../content/copy';
 import { HITS_TO_KEEP_100 } from '../content/program';
-import { disablePush, enablePush, getMuted, pushState, setMuted, signOut, updateGoal, type PushState, type StoredCheckin } from '../lib/api';
+import { disablePush, enablePush, getMuted, photoUrl, pushState, setMuted, signOut, updateGoal, type Profile, type PushState, type StoredCheckin } from '../lib/api';
 import { activeFuel, computeStats } from '../lib/rules';
-import { ErrorLine, Loading } from '../ui';
+import { Avatar, ErrorLine, Loading, useSquadColors } from '../ui';
+import { PhotoSheet } from './PhotoSheet';
 import { InstallCard } from './InstallCard';
 
 interface Props {
@@ -12,12 +13,16 @@ interface Props {
   startDate: string | null;
   timeZone: string;
   checkins: StoredCheckin[];
-  goal: string | null;
-  onGoalSaved: (goal: string) => void;
+  profile: Profile;
+  onProfile: (p: Profile) => void;
 }
 
-export function Me({ userId, today, startDate, timeZone, checkins, goal, onGoalSaved }: Props) {
+export function Me({ userId, today, startDate, timeZone, checkins, profile, onProfile }: Props) {
   const [settings, setSettings] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const colors = useSquadColors();
+  const color = profile.squad ? colors.get(profile.squad) ?? null : null;
+  const photo = profile.photoV ? photoUrl(userId, profile.photoV) : null;
   const s = useMemo(() => computeStats(checkins, startDate, today, timeZone), [checkins, startDate, today, timeZone]);
 
   // His own progress across every discipline. Only he and the admins see this.
@@ -42,6 +47,18 @@ export function Me({ userId, today, startDate, timeZone, checkins, goal, onGoalS
         <h2>Me</h2>
         <button className="btn secondary small" onClick={() => setSettings(true)}>Settings</button>
       </div>
+      <div className="profile">
+        <Avatar name={profile.name} color={color} photo={photo} size={72} />
+        <div className="profile-text">
+          <b className="name">{profile.name}</b>
+          <div className="small muted">{profile.church}{profile.squad ? ` · Squad ${profile.squad}` : ''}</div>
+        </div>
+        <button className="btn secondary small" onClick={() => setEditing(true)}>Edit</button>
+      </div>
+      {editing && (
+        <PhotoSheet userId={userId} name={profile.name} color={color} photo={photo} photoV={profile.photoV}
+          onClose={() => setEditing(false)} onDone={(v) => { onProfile({ ...profile, photoV: v }); setEditing(false); }} />
+      )}
       <p className="callout" data-label={s.outOfTheMoney ? 'Heads up' : 'Your $100'}>{status}</p>
 
       <div className="tiles">
@@ -73,7 +90,7 @@ export function Me({ userId, today, startDate, timeZone, checkins, goal, onGoalS
         <p className="helper">Only you and the admins see this. Your squad sees your total points.</p>
       </div>
 
-      <GoalEditor userId={userId} goal={goal} onSaved={onGoalSaved} />
+      <GoalEditor userId={userId} goal={profile.goal} onSaved={(goal) => onProfile({ ...profile, goal })} />
     </main>
   );
 }
