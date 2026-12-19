@@ -40,7 +40,7 @@ export function Stats({ ctx }: { ctx: Context }) {
         {started && <Tile big={fmt(s.totalHits)} lbl="days kept" />}
         {started && rate !== null && <Tile big={`${rate}%`} lbl={t.rate.toLowerCase()} />}
         {started && <Tile big={`${fmt(s.inTheMoney)}`} sub={`/${fmt(s.men)}`} lbl="still in the money" />}
-        {started && <Tile big={fmt(s.chapters)} lbl="chapters of John read" />}
+        {started && <Tile big={fmt(s.chapters)} lbl="Bible chapters read" />}
         {started && <Tile big={s.topStreak ? `${s.topStreak}` : '0'} lbl={s.topStreakName ? `day streak to beat (${s.topStreakName})` : 'day streak to beat'} />}
         {!started && <Tile big={fmt(s.squads)} lbl={s.squads === 1 ? 'squad formed' : 'squads formed'} />}
         {!started && <Tile big={`${HITS_TO_KEEP_100}`} sub="/42" lbl="days to keep your $100" />}

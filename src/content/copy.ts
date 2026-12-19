@@ -7,7 +7,8 @@ export const COPY = {
   pitch: 'A 6-week physical reset to start the year right. 42 days to turn the dad bod into a father figure.',
   pillars: [
     'Daily reps that climb every two weeks.',
-    'Fuel rules, a chapter of John and a squad of 5.',
+    'One Bible chapter a day.',
+    'Fuel rules and a squad of 5.',
     'Hit 36 of 42 days and your $100 comes back.',
   ],
   loading: 'Warming up…',

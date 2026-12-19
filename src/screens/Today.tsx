@@ -55,7 +55,7 @@ export function Today({ today, startDate, timeZone, checkins, onPosted }: Props)
   }
   if (phase.kind === 'before') {
     return <main className="t2"><TopBar right={formatDate(today)} /><h2>Day 0.</h2><p className="sub">{COPY.today.before(formatDate(startDate!))}</p>
-      <div className="card"><b>Day 1:</b> 25 push-ups. Water is your only drink. Read John 1.</div><InstallNudge /></main>;
+      <div className="card"><b>Day 1:</b> 25 push-ups. Water is your only drink. Read {readingLabel(readingFor(1))}.</div><InstallNudge /></main>;
   }
   if (phase.kind === 'done') {
     return (
