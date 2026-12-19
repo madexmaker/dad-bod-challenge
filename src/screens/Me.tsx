@@ -37,7 +37,8 @@ export function Me({ userId, today, startDate, timeZone, checkins, profile, onPr
     return { fuelKept, fuelPossible, words, posted: checkins.length };
   }, [checkins]);
 
-  if (settings) return <Settings userId={userId} onBack={() => setSettings(false)} />;
+  if (settings) return <Settings userId={userId} onBack={() => setSettings(false)} onEditPhoto={() => { setSettings(false); setEditing(true); }}
+    photo={<Avatar name={profile.name} color={color} photo={photo} size={44} />} />;
 
   const status = s.outOfTheMoney ? COPY.me.out : s.hits >= HITS_TO_KEEP_100 ? COPY.me.kept : COPY.me.onTrack(HITS_TO_KEEP_100 - s.hits);
 
@@ -48,12 +49,14 @@ export function Me({ userId, today, startDate, timeZone, checkins, profile, onPr
         <button className="btn secondary small" onClick={() => setSettings(true)}>Settings</button>
       </div>
       <div className="profile">
-        <Avatar name={profile.name} color={color} photo={photo} size={72} />
+        <button type="button" className="avatar-edit" onClick={() => setEditing(true)} aria-label="Edit your photo">
+          <Avatar name={profile.name} color={color} photo={photo} size={72} />
+          <span className="edit-badge" aria-hidden><PencilIcon /></span>
+        </button>
         <div className="profile-text">
           <b className="name">{profile.name}</b>
           <div className="small muted">{profile.church}{profile.squad ? ` · Squad ${profile.squad}` : ''}</div>
         </div>
-        <button className="btn secondary small" onClick={() => setEditing(true)}>Edit</button>
       </div>
       {editing && (
         <PhotoSheet userId={userId} name={profile.name} color={color} photo={photo} photoV={profile.photoV}
@@ -124,7 +127,7 @@ function GoalEditor({ userId, goal, onSaved }: { userId: string; goal: string | 
   );
 }
 
-function Settings({ userId, onBack }: { userId: string; onBack: () => void }) {
+function Settings({ userId, onBack, onEditPhoto, photo }: { userId: string; onBack: () => void; onEditPhoto: () => void; photo: React.ReactNode }) {
   const [muted, setMutedState] = useState<string[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => { getMuted(userId).then(setMutedState).catch((e) => setError((e as Error).message)); }, [userId]);
@@ -143,6 +146,12 @@ function Settings({ userId, onBack }: { userId: string; onBack: () => void }) {
   return (
     <main>
       <div className="spread"><h2>Settings</h2><button className="linkbtn" onClick={onBack}>Back</button></div>
+      <h3>Your photo</h3>
+      <button type="button" className="toggle" onClick={onEditPhoto}>
+        {photo}
+        <span className="label">Edit photo</span>
+        <span className="tag" aria-hidden>›</span>
+      </button>
       <h3>Notifications</h3>
       <PushSwitch userId={userId} />
       <p className="sub small">Mute anything except the last call.</p>
@@ -203,5 +212,13 @@ function PushSwitch({ userId }: { userId: string }) {
       )}
       <ErrorLine error={error} />
     </div>
+  );
+}
+
+function PencilIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden>
+      <path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   );
 }
