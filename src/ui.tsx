@@ -74,19 +74,20 @@ export function Splash({ leaving }: { leaving?: boolean }) {
   );
 }
 
-/** The palette admins pick squad colors from. Each one carries dark initials at AA contrast. */
-export const SQUAD_COLORS: { key: string; label: string; hex: string }[] = [
-  { key: 'gold', label: 'Gold', hex: '#d6c774' },
-  { key: 'sky', label: 'Sky', hex: '#86b8e3' },
-  { key: 'sage', label: 'Sage', hex: '#94c99e' },
-  { key: 'coral', label: 'Coral', hex: '#eb9781' },
-  { key: 'lilac', label: 'Lilac', hex: '#bba6e6' },
-  { key: 'sand', label: 'Sand', hex: '#dcb894' },
-  { key: 'teal', label: 'Teal', hex: '#72c7c0' },
-  { key: 'rose', label: 'Rose', hex: '#e6a0bd' },
+/** The palette admins pick squad colors from: rugged, muted, readable on near-black.
+ * `ink` is the initials color, picked per swatch for contrast. */
+export const SQUAD_COLORS: { key: string; label: string; hex: string; ink: string }[] = [
+  { key: 'ember', label: 'Ember', hex: '#ec6537', ink: '#0a0a0a' },
+  { key: 'rust', label: 'Rust', hex: '#a8523a', ink: '#f2f2f2' },
+  { key: 'brass', label: 'Brass', hex: '#af9719', ink: '#0a0a0a' },
+  { key: 'olive', label: 'Olive', hex: '#7f8a63', ink: '#0a0a0a' },
+  { key: 'forest', label: 'Forest', hex: '#5a7350', ink: '#f2f2f2' },
+  { key: 'slate', label: 'Slate', hex: '#677d8a', ink: '#0a0a0a' },
+  { key: 'navy', label: 'Navy', hex: '#4d6886', ink: '#f2f2f2' },
+  { key: 'steel', label: 'Steel', hex: '#9e9e9e', ink: '#0a0a0a' },
 ];
-const HEX = Object.fromEntries(SQUAD_COLORS.map((c) => [c.key, c.hex]));
-export const colorHex = (key: string | null | undefined): string | null => (key ? HEX[key] ?? null : null);
+const BY_KEY = Object.fromEntries(SQUAD_COLORS.map((c) => [c.key, c]));
+export const colorHex = (key: string | null | undefined): string | null => (key ? BY_KEY[key]?.hex ?? null : null);
 
 /** Squad letter to color key, kept fresh when an admin changes one. */
 export function useSquadColors(): Map<string, string> {
@@ -111,10 +112,10 @@ export function initials(name: string): string {
 
 /** A man's picture: a circle with his initials, in his squad's color. */
 export function Avatar({ name, color, size = 40 }: { name: string; color?: string | null; size?: number }) {
-  const hex = colorHex(color);
+  const c = color ? BY_KEY[color] : undefined;
   return (
     <span className="avatar" aria-hidden
-      style={{ width: size, height: size, fontSize: Math.round(size * 0.38), background: hex ?? '#2e2e2e', color: hex ? '#0e0e0e' : '#f2f2f2' }}>
+      style={{ width: size, height: size, fontSize: Math.round(size * 0.38), background: c?.hex ?? '#2e2e2e', color: c?.ink ?? '#f2f2f2' }}>
       {initials(name)}
     </span>
   );

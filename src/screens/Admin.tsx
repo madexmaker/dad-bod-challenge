@@ -78,7 +78,7 @@ export function Admin({ ctx, onChanged }: { ctx: Context; onChanged: () => void 
                 <span className="small muted">Color</span>
                 <div className="swatches">
                   {SQUAD_COLORS.map((c) => (
-                    <button key={c.key} type="button" className="swatch" style={{ background: c.hex }} aria-label={c.label} aria-pressed={s.color === c.key}
+                    <button key={c.key} type="button" className="swatch" style={{ background: c.hex, color: c.ink }} aria-label={c.label} aria-pressed={s.color === c.key}
                       onClick={() => run(async () => { await setSquadColor(s.letter, c.key); refreshSquadColors(); }, `Squad ${s.letter} is ${c.label.toLowerCase()}.`)}>
                       {s.color === c.key ? '✓' : ''}
                     </button>
