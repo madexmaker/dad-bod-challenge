@@ -5,6 +5,8 @@ export const HIT_CUTOFF_HOUR = 21; // 9:00 pm local
 export const HITS_TO_KEEP_100 = 36;
 export const MISSES_ALLOWED = CHALLENGE_DAYS - HITS_TO_KEEP_100; // 6
 export const REPS_PER_SET = 25;
+// All 42 days is 2,100 reps. One miss a week (25, 25, 50, 50, 75, 75) leaves 1,800.
+export const REPS_TO_KEEP_100 = 1800;
 
 export type RepKey = 'push' | 'sit' | 'squat';
 export type FuelKey = 'water' | 'sugar' | 'protein';
@@ -58,4 +60,4 @@ export function readingLabel(reading: Reading): string {
   return `${reading.book} ${reading.chapter}`;
 }
 
-export const RULE_LINE = '36 of 42 days. Never two misses in a row. Reps by 9pm.';
+export const RULE_LINE = 'One miss a week, never two in a row. Reps by 9pm. No makeups.';

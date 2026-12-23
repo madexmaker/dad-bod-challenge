@@ -117,13 +117,15 @@ export function Today({ today, startDate, timeZone, checkins, onPosted }: Props)
       <div className="t2-stats">
         <div><b className={stats.streak > 0 ? 'gold' : ''}>{stats.streak}</b><span>Streak</span></div>
         <div><b>{stats.hits}<i>/36</i></b><span>Days hit</span></div>
-        <div><b>{stats.missesLeft}</b><span>Misses left</span></div>
+        <div><b className={stats.weekMissUsed ? 'used' : ''}>{stats.weekMissUsed ? 'Used' : 'Open'}</b><span>Week's miss</span></div>
       </div>
 
       {stats.outOfTheMoney ? (
         <p className="t2-alert">{COPY.today.outOfMoney}</p>
       ) : stats.missedYesterday ? (
         <p className="t2-alert">{COPY.today.missedYesterday}</p>
+      ) : stats.weekMissUsed ? (
+        <p className="t2-alert">{COPY.today.weekMissUsed}</p>
       ) : null}
 
       <section className="t2-body" aria-labelledby="t2-body">

@@ -165,10 +165,16 @@ export interface ManStats {
   streak: number;
   totalReps: number;
   twoInARow: boolean;
+  /** Two or more misses inside one Monday-to-Sunday week. */
+  twoInAWeek: boolean;
+  /** This week's one allowed miss is already spent. */
+  weekMissUsed: boolean;
+  /** Reps from days that counted (hit by 9pm). No makeups: a missed day's reps are gone. */
+  countedReps: number;
   outOfTheMoney: boolean;
   missedYesterday: boolean;
   hitToday: boolean;
-  keptTheStandard: boolean; // 36+ hits and never two in a row
+  keptTheStandard: boolean; // 36+ hits, at most one miss a week, never two in a row
   /** Per day 1..42: 'hit' | 'miss' | 'today' | 'ahead' */
   grid: DayCell[];
 }
@@ -185,7 +191,7 @@ export function computeStats(checkins: Checkin[], startDate: ISODate | null, tod
 
   const empty: ManStats = {
     hits: 0, misses: 0, missesLeft: MISSES_ALLOWED, streak: 0, totalReps,
-    twoInARow: false, outOfTheMoney: false, missedYesterday: false, hitToday: false,
+    twoInARow: false, twoInAWeek: false, weekMissUsed: false, countedReps: 0, outOfTheMoney: false, missedYesterday: false, hitToday: false,
     keptTheStandard: false, grid: Array.from({ length: CHALLENGE_DAYS }, () => 'ahead' as DayCell),
   };
   if (!startDate) return empty;
@@ -234,7 +240,16 @@ export function computeStats(checkins: Checkin[], startDate: ISODate | null, tod
     d--;
   }
 
-  const outOfTheMoney = twoInARow || misses > MISSES_ALLOWED;
+  // One miss per week at most. Weeks run Days 1-7, 8-14, ... (Monday to Sunday).
+  const weekOf = (d: number) => Math.floor((d - 1) / 7);
+  const weekMisses = new Array(Math.ceil(CHALLENGE_DAYS / 7)).fill(0);
+  grid.forEach((cell, i) => { if (cell === 'miss') weekMisses[weekOf(i + 1)]++; });
+  const twoInAWeek = weekMisses.some((n) => n > 1);
+  const weekMissUsed = todayDay >= 1 && todayDay <= CHALLENGE_DAYS && weekMisses[weekOf(todayDay)] > 0;
+  let countedReps = 0;
+  for (let day = 1; day <= Math.min(todayDay, CHALLENGE_DAYS); day++) if (hitOn(day)) countedReps += dailyRepTotal(day);
+
+  const outOfTheMoney = twoInARow || twoInAWeek || misses > MISSES_ALLOWED;
   const yesterday = todayDay - 1;
   const missedYesterday = yesterday >= 1 && yesterday <= CHALLENGE_DAYS && todayDay <= CHALLENGE_DAYS && !hitOn(yesterday);
 
@@ -245,6 +260,9 @@ export function computeStats(checkins: Checkin[], startDate: ISODate | null, tod
     streak,
     totalReps,
     twoInARow,
+    twoInAWeek,
+    weekMissUsed,
+    countedReps,
     outOfTheMoney,
     missedYesterday,
     hitToday,

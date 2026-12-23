@@ -81,7 +81,7 @@ ${lines.map((l) => `<p style="font-size:16px;line-height:1.5;margin:0 0 10px">${
 
 export function recapLines(r: Recap): string[] {
   const lines = [
-    `${r.hits} of 36 days hit. ${Math.max(0, 6 - r.misses)} misses left to spend.`,
+    `${r.hits} of 36 days hit. One miss a week, never two in a row. No makeups.`,
     `Streak: ${r.streak} ${r.streak === 1 ? 'day' : 'days'}. Reps so far: ${r.totalReps.toLocaleString('en-US')}.`,
   ];
   if (r.squad && r.squadRank && r.squadCount) {

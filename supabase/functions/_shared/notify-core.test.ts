@@ -61,7 +61,7 @@ describe('emails', () => {
   it('recap reads right', () => {
     const lines = recapLines({ name: 'Mario', week: 2, hits: 12, misses: 2, streak: 1, totalReps: 1050, outOfTheMoney: false, squad: '🦁 Lions', squadRank: 2, squadCount: 4 });
     expect(lines).toEqual([
-      '12 of 36 days hit. 4 misses left to spend.',
+      '12 of 36 days hit. One miss a week, never two in a row. No makeups.',
       'Streak: 1 day. Reps so far: 1,050.',
       '🦁 Lions is 2nd of 4 squads.',
       'On track. Keep showing up.',
@@ -71,7 +71,7 @@ describe('emails', () => {
   it('recap tells an out man to keep going', () => {
     const lines = recapLines({ name: 'M', week: 3, hits: 10, misses: 8, streak: 0, totalReps: 0, outOfTheMoney: true, squad: null, squadRank: null, squadCount: null });
     expect(lines.at(-1)).toBe('You\'re out of the money, but not out of the 42. Keep posting.');
-    expect(lines[0]).toContain('0 misses left');
+    expect(lines[0]).toContain('10 of 36 days hit.');
   });
 
   it('escapes names in HTML and links to the app', () => {

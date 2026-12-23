@@ -150,19 +150,38 @@ describe('stats and the $100 rule', () => {
     expect(s.missesLeft).toBe(0);
   });
 
-  it('6 misses, never two in a row, is still on track', () => {
-    const hit = range(1, 13).filter((d) => d % 2 === 1);
-    const s = computeStats(hitDays(hit), START, today(13), TZ);
-    expect(s.misses).toBe(6);
-    expect(s.outOfTheMoney).toBe(false);
+  it('two misses in one week, not back to back, flips to out of the money', () => {
+    const hit = range(1, 7).filter((d) => d !== 3 && d !== 6);
+    const s = computeStats(hitDays(hit), START, today(8), TZ);
+    expect(s.misses).toBe(2);
+    expect(s.twoInARow).toBe(false);
+    expect(s.twoInAWeek).toBe(true);
+    expect(s.outOfTheMoney).toBe(true);
   });
 
-  it('36 hits with no two in a row keeps the standard', () => {
-    const missed = [3, 9, 15, 21, 27, 33];
+  it('Sunday then Monday is two in a row, even across weeks', () => {
+    const hit = range(1, 9).filter((d) => d !== 7 && d !== 8);
+    const s = computeStats(hitDays(hit), START, today(10), TZ);
+    expect(s.twoInAWeek).toBe(false);
+    expect(s.twoInARow).toBe(true);
+    expect(s.outOfTheMoney).toBe(true);
+  });
+
+  it('knows when this week\'s miss is spent', () => {
+    const s = computeStats(hitDays([1, 3]), START, today(4), TZ);
+    expect(s.weekMissUsed).toBe(true);
+    expect(s.outOfTheMoney).toBe(false);
+    const next = computeStats(hitDays([1, 3, 4, 5, 6, 7]), START, today(8), TZ);
+    expect(next.weekMissUsed).toBe(false); // a new week, a new miss
+  });
+
+  it('one miss a week, never two in a row, keeps the standard with 1,800 reps', () => {
+    const missed = [3, 10, 17, 24, 31, 38];
     const hit = range(1, 42).filter((d) => !missed.includes(d));
     const s = computeStats(hitDays(hit), START, addDays(START, 42), TZ);
     expect(s.hits).toBe(36);
     expect(s.keptTheStandard).toBe(true);
+    expect(s.countedReps).toBe(1800);
   });
 
   it('counts total reps per checked required set', () => {

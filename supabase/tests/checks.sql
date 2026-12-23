@@ -215,8 +215,8 @@ select t.ok((select misses = 0 and hits = 2 and streak = 2 and not hit_today
 -- Man 17: misses every other day through Day 13 (6 misses), then Day 15 makes 7.
 select _post_checkin(t.uid('17'), t.hst('2027-01-04'::date + (d - 1), 7), '{"push":true,"sit":true}', '{}', false, null, null)
 from generate_series(1, 15, 2) d;
-select t.ok((select misses = 6 and not out_of_the_money from member_stats(t.hst('2027-01-16', 12)) where user_id = t.uid('17')),
-  '6 misses, never two in a row: still on track');
+select t.ok((select misses = 6 and not two_in_a_row and out_of_the_money from member_stats(t.hst('2027-01-16', 12)) where user_id = t.uid('17')),
+  'misses every other day: never two in a row, but more than one a week, so out');
 select t.ok((select misses = 7 and out_of_the_money from member_stats(t.hst('2027-01-18', 12)) where user_id = t.uid('17')),
   'a 7th miss flips to out of the money');
 

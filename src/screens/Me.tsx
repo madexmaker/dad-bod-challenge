@@ -66,9 +66,9 @@ export function Me({ userId, today, startDate, timeZone, checkins, profile, onPr
 
       <div className="tiles">
         <div className="tile"><div className="big">{s.hits}<span className="small muted">/36</span></div><div className="lbl">hits</div></div>
-        <div className="tile"><div className="big">{s.missesLeft}</div><div className="lbl">misses left</div></div>
+        <div className="tile"><div className={`big${s.weekMissUsed ? ' used' : ''}`}>{s.weekMissUsed ? 'Used' : 'Open'}</div><div className="lbl">this week's miss</div></div>
         <div className="tile"><div className={`big${s.streak > 0 ? ' gold' : ''}`}>{s.streak}</div><div className="lbl">day streak</div></div>
-        <div className="tile"><div className="big">{s.totalReps.toLocaleString()}</div><div className="lbl">total reps</div></div>
+        <div className="tile"><div className="big">{s.countedReps.toLocaleString()}<span className="small muted">/1,800</span></div><div className="lbl">reps that count</div></div>
       </div>
 
       <h3>42 days</h3>
