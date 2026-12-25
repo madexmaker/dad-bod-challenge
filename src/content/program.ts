@@ -4,9 +4,9 @@ export const CHALLENGE_DAYS = 42;
 export const HIT_CUTOFF_HOUR = 21; // 9:00 pm local
 export const HITS_TO_KEEP_100 = 36;
 export const MISSES_ALLOWED = CHALLENGE_DAYS - HITS_TO_KEEP_100; // 6
-export const REPS_PER_SET = 25;
-// All 42 days is 2,100 reps. One miss a week (25, 25, 50, 50, 75, 75) leaves 1,800.
-export const REPS_TO_KEEP_100 = 1800;
+export const REPS_PER_SET = 35;
+// All 42 days is 2,940 reps. One miss a week (35, 35, 70, 70, 105, 105) leaves 2,520.
+export const REPS_TO_KEEP_100 = 2520;
 
 export type RepKey = 'push' | 'sit' | 'squat';
 export type FuelKey = 'water' | 'sugar' | 'protein';
@@ -21,9 +21,9 @@ export interface Phase {
 
 // Each phase adds one rep set and one fuel rule. Everything stacks.
 export const PHASES: Phase[] = [
-  { number: 1, firstDay: 1, lastDay: 14, rep: { key: 'push', label: '25 push-ups' }, fuel: { key: 'water', label: 'Water is my only drink' } },
-  { number: 2, firstDay: 15, lastDay: 28, rep: { key: 'sit', label: '25 sit-ups' }, fuel: { key: 'sugar', label: 'No refined sugar (fruit is fine)' } },
-  { number: 3, firstDay: 29, lastDay: 42, rep: { key: 'squat', label: '25 squats' }, fuel: { key: 'protein', label: 'Protein at every meal' } },
+  { number: 1, firstDay: 1, lastDay: 14, rep: { key: 'push', label: `${REPS_PER_SET} push-ups` }, fuel: { key: 'water', label: 'Water is my only drink' } },
+  { number: 2, firstDay: 15, lastDay: 28, rep: { key: 'sit', label: `${REPS_PER_SET} sit-ups` }, fuel: { key: 'sugar', label: 'No refined sugar (fruit is fine)' } },
+  { number: 3, firstDay: 29, lastDay: 42, rep: { key: 'squat', label: `${REPS_PER_SET} squats` }, fuel: { key: 'protein', label: 'Protein at every meal' } },
 ];
 
 export interface Reading {

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { COPY, NOTIFICATIONS } from '../content/copy';
-import { HITS_TO_KEEP_100 } from '../content/program';
+import { HITS_TO_KEEP_100, REPS_TO_KEEP_100 } from '../content/program';
 import { disablePush, enablePush, getMuted, photoUrl, pushState, setMuted, signOut, updateGoal, type Profile, type PushState, type StoredCheckin } from '../lib/api';
 import { activeFuel, computeStats } from '../lib/rules';
 import { Avatar, ErrorLine, Loading, useSquadColors } from '../ui';
@@ -68,7 +68,7 @@ export function Me({ userId, today, startDate, timeZone, checkins, profile, onPr
         <div className="tile"><div className="big">{s.hits}<span className="small muted">/36</span></div><div className="lbl">hits</div></div>
         <div className="tile"><div className={`big${s.weekMissUsed ? ' used' : ''}`}>{s.weekMissUsed ? 'Used' : 'Open'}</div><div className="lbl">this week's miss</div></div>
         <div className="tile"><div className={`big${s.streak > 0 ? ' gold' : ''}`}>{s.streak}</div><div className="lbl">day streak</div></div>
-        <div className="tile"><div className="big">{s.countedReps.toLocaleString()}<span className="small muted">/1,800</span></div><div className="lbl">reps that count</div></div>
+        <div className="tile"><div className="big">{s.countedReps.toLocaleString()}<span className="small muted">/{REPS_TO_KEEP_100.toLocaleString()}</span></div><div className="lbl">reps that count</div></div>
       </div>
 
       <h3>42 days</h3>

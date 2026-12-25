@@ -11,7 +11,7 @@ export const COPY = {
     'Fuel rules and a squad of 5.',
     'One miss a week. Never two in a row.',
     'No makeups. A missed day is missed.',
-    '36 days, 1,800 reps, and your $100 comes back.',
+    '36 days, 2,520 reps, and your $100 comes back.',
   ],
   loading: 'Warming up…',
 

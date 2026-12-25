@@ -175,19 +175,19 @@ describe('stats and the $100 rule', () => {
     expect(next.weekMissUsed).toBe(false); // a new week, a new miss
   });
 
-  it('one miss a week, never two in a row, keeps the standard with 1,800 reps', () => {
+  it('one miss a week, never two in a row, keeps the standard with 2,520 reps', () => {
     const missed = [3, 10, 17, 24, 31, 38];
     const hit = range(1, 42).filter((d) => !missed.includes(d));
     const s = computeStats(hitDays(hit), START, addDays(START, 42), TZ);
     expect(s.hits).toBe(36);
     expect(s.keptTheStandard).toBe(true);
-    expect(s.countedReps).toBe(1800);
+    expect(s.countedReps).toBe(2520);
   });
 
   it('counts total reps per checked required set', () => {
     const all = range(1, 42).map((d) => checkin(d));
     const s = computeStats(all, START, addDays(START, 42), TZ);
-    expect(s.totalReps).toBe(2100);
+    expect(s.totalReps).toBe(2940);
   });
 
   it('a check-in posted after 9 pm shows but is a miss', () => {

@@ -121,7 +121,7 @@ function FeedCard({ item, index, userId, names, color, pics, comments, onChange 
   const [error, setError] = useState<string | null>(null);
   const placeholder = COPY.squad.commentPlaceholders[index % COPY.squad.commentPlaceholders.length];
   const repLabel = Object.fromEntries(PHASES.map((p) => {
-    const name = p.rep.label.replace('25 ', '');
+    const name = p.rep.label.replace(/^\d+ /, '');
     return [p.rep.key, name[0].toUpperCase() + name.slice(1)];
   }));
   const fuelLabel: Record<string, string> = { water: 'Water', sugar: 'No sugar', protein: 'Protein' };
