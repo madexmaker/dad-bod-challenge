@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { COPY, NOTIFICATIONS } from '../content/copy';
 import { HITS_TO_KEEP_100, REPS_TO_KEEP_100 } from '../content/program';
 import { disablePush, enablePush, getMuted, photoUrl, pushState, setMuted, signOut, updateGoal, type Profile, type PushState, type StoredCheckin } from '../lib/api';
-import { activeFuel, computeStats } from '../lib/rules';
+import { activeFuel, computeStats, dayNumber } from '../lib/rules';
+import { GoalProgress, GoalSetup } from './Goal';
 import { Avatar, ErrorLine, Loading, useSquadColors } from '../ui';
 import { PhotoSheet } from './PhotoSheet';
 import { InstallCard } from './InstallCard';
@@ -63,6 +64,10 @@ export function Me({ userId, today, startDate, timeZone, checkins, profile, onPr
           onClose={() => setEditing(false)} onDone={(v) => { onProfile({ ...profile, photoV: v }); setEditing(false); }} />
       )}
       <p className="callout" data-label={s.outOfTheMoney ? 'Heads up' : 'Your $100'}>{status}</p>
+
+      {profile.goalType && profile.goalTarget
+        ? <GoalProgress type={profile.goalType} target={profile.goalTarget} day={startDate ? dayNumber(today, startDate) : null} />
+        : <GoalSetup onSaved={(goalType, goalTarget) => onProfile({ ...profile, goalType, goalTarget })} />}
 
       <div className="tiles">
         <div className="tile"><div className="big">{s.hits}<span className="small muted">/36</span></div><div className="lbl">hits</div></div>

@@ -1,4 +1,5 @@
 // All server calls live here. Screens never talk to Supabase directly.
+import type { GoalType } from '../content/goals';
 import { createClient, type RealtimeChannel } from '@supabase/supabase-js';
 import type { Checkin } from './rules';
 import { isIos } from './install';
@@ -131,12 +132,15 @@ export interface Profile {
   squad: string | null;
   photoV: number | null;
   googlePhoto: string | null;
+  goalType: GoalType | null;
+  goalTarget: number | null;
 }
 
 export async function myProfile(userId: string): Promise<Profile> {
   const { data, error } = await supabase.from('members').select('*').eq('user_id', userId).single();
   if (error) throw new Error(messageOf(error));
-  return { userId: data.user_id, name: data.name, church: data.church, goal: data.goal, squad: data.squad, photoV: data.photo_v ?? null, googlePhoto: data.google_photo ?? null };
+  return { userId: data.user_id, name: data.name, church: data.church, goal: data.goal, squad: data.squad, photoV: data.photo_v ?? null, googlePhoto: data.google_photo ?? null,
+    goalType: data.goal_type ?? null, goalTarget: data.goal_target == null ? null : Number(data.goal_target) };
 }
 
 export async function updateGoal(userId: string, goal: string) {
@@ -590,4 +594,42 @@ export function refreshPhotos() {
 export function onPhotos(f: () => void): () => void {
   photoListeners.add(f);
   return () => { photoListeners.delete(f); };
+}
+
+// ---------------------------------------------------------------- baseline goals
+
+export const setGoal = (type: GoalType, target: number, baseline: number) =>
+  rpc<void>('set_goal', { p_type: type, p_target: target, p_baseline: baseline });
+export const logGoalTest = (value: number) => rpc<number>('log_goal_test', { p_value: value });
+export const confirmGoalTest = (userId: string) => rpc<void>('confirm_goal_test', { p_user: userId });
+
+export interface GoalTest { week: number; value: number; confirmed: boolean }
+export async function myGoalTests(): Promise<GoalTest[]> {
+  const rows = await rpc<Record<string, unknown>[]>('my_goal_tests', {});
+  return (rows ?? []).map((r) => ({ week: Number(r.week), value: Number(r.value), confirmed: Boolean(r.confirmed) }));
+}
+
+export interface SquadGoalRow {
+  userId: string; goalType: GoalType; goalTarget: number; week: number;
+  /** Null for weight: the squad sees pounds lost only. */
+  value: number | null;
+  gain: number; confirmed: boolean;
+}
+export async function squadGoals(letter: string): Promise<SquadGoalRow[]> {
+  const rows = await rpc<Record<string, unknown>[]>('squad_goals', { p_letter: letter });
+  return (rows ?? []).map((r) => ({
+    userId: r.user_id as string, goalType: r.goal_type as GoalType, goalTarget: Number(r.goal_target), week: Number(r.week),
+    value: r.value == null ? null : Number(r.value), gain: Number(r.gain), confirmed: Boolean(r.confirmed),
+  }));
+}
+
+export interface FinalGoalRow {
+  userId: string; name: string; squad: string | null; goalType: GoalType; goalTarget: number; gain: number; met: boolean; kept100: boolean;
+}
+export async function finalGoalBoard(): Promise<FinalGoalRow[]> {
+  const rows = await rpc<Record<string, unknown>[]>('final_goal_board', {});
+  return (rows ?? []).map((r) => ({
+    userId: r.user_id as string, name: r.name as string, squad: (r.squad as string) ?? null, goalType: r.goal_type as GoalType,
+    goalTarget: Number(r.goal_target), gain: Number(r.gain), met: Boolean(r.met), kept100: Boolean(r.kept_100),
+  }));
 }

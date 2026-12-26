@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { COPY } from '../content/copy';
 import { HITS_TO_KEEP_100 } from '../content/program';
-import { globalStats, type Context, type GlobalStats } from '../lib/api';
+import { finalGoalBoard, globalStats, type Context, type FinalGoalRow, type GlobalStats } from '../lib/api';
+import { GOALS, gainText, targetText } from '../content/goals';
 import { ErrorLine, Loading } from '../ui';
 
 const fmt = (n: number) => n.toLocaleString('en-US');
@@ -9,7 +10,9 @@ const fmt = (n: number) => n.toLocaleString('en-US');
 export function Stats({ ctx }: { ctx: Context }) {
   const [s, setS] = useState<GlobalStats | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [finals, setFinals] = useState<FinalGoalRow[]>([]);
   useEffect(() => { globalStats().then(setS).catch((e) => setError((e as Error).message)); }, [ctx.today]);
+  useEffect(() => { if (s && s.day >= 42) finalGoalBoard().then(setFinals).catch(() => setFinals([])); }, [s]);
   const t = COPY.stats;
 
   if (!s) return <main><ErrorLine error={error} /><Loading /></main>;
@@ -32,6 +35,8 @@ export function Stats({ ctx }: { ctx: Context }) {
           </div>
         </div>
       )}
+
+      {finals.length > 0 && <FinalBoard rows={finals} />}
 
       <div className="tiles">
         <Tile big={fmt(s.men)} lbl="men in" />
@@ -66,6 +71,33 @@ export function Stats({ ctx }: { ctx: Context }) {
         </>
       )}
     </main>
+  );
+}
+
+/** Day 42 results, confirmed by captains, grouped by goal. */
+function FinalBoard({ rows }: { rows: FinalGoalRow[] }) {
+  return (
+    <>
+      <h3>{COPY.stats.finalTitle}</h3>
+      {GOALS.map((g) => {
+        const mine = rows.filter((r) => r.goalType === g.type).sort((a, b) => b.gain / b.goalTarget - a.gain / a.goalTarget);
+        if (mine.length === 0) return null;
+        return (
+          <table key={g.type} className="board final">
+            <thead><tr><th>{g.title}</th><th className="num">Result</th></tr></thead>
+            <tbody>
+              {mine.map((r) => (
+                <tr key={r.userId}>
+                  <td><b className="name">{r.name}</b><div className="small muted">Goal: {targetText(r.goalType, r.goalTarget)}</div></td>
+                  <td className="num"><b>{gainText(r.goalType, r.gain)}</b>
+                    <div className={`small ${r.kept100 ? 'gold' : 'muted'}`}>{r.kept100 ? 'Kept his $100' : r.met ? 'Goal hit' : 'Short of goal'}</div></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        );
+      })}
+    </>
   );
 }
 

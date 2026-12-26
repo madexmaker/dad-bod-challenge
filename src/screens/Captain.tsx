@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { squadBoard, squadFeed, watchSquad, type BoardRow, type Context, type FeedItem } from '../lib/api';
+import { confirmGoalTest, squadBoard, squadFeed, squadGoals, watchSquad, type BoardRow, type Context, type FeedItem, type SquadGoalRow } from '../lib/api';
+import { SquadGoalTable } from './Goal';
 import { activeFuel, requiredReps } from '../lib/rules';
 import { ErrorLine, Loading, squadLabel } from '../ui';
 
@@ -7,16 +8,17 @@ const fuelLabel: Record<string, string> = { water: 'Water', sugar: 'No sugar', p
 const repLabel: Record<string, string> = { push: 'Push-ups', sit: 'Sit-ups', squat: 'Squats' };
 
 /** The Captain's view of his men: standings plus each man's full check-ins. */
-export function Captain({ ctx }: { ctx: Context }) {
+export function Captain({ ctx, userId }: { ctx: Context; userId: string }) {
   const letter = ctx.squad!;
   const [board, setBoard] = useState<BoardRow[] | null>(null);
   const [feed, setFeed] = useState<FeedItem[]>([]);
+  const [goals, setGoals] = useState<SquadGoalRow[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const load = () =>
-      Promise.all([squadBoard(letter), squadFeed(letter)])
-        .then(([b, f]) => { setBoard(b); setFeed(f); })
+      Promise.all([squadBoard(letter), squadFeed(letter), squadGoals(letter).catch(() => [])])
+        .then(([b, f, g]) => { setBoard(b); setFeed(f); setGoals(g); })
         .catch((e) => setError((e as Error).message));
     load();
     return watchSquad(letter, load);
@@ -34,6 +36,15 @@ export function Captain({ ctx }: { ctx: Context }) {
         <div className="card warn">Not hit yet today: {needsNudge.map((m) => m.name).join(', ')}.</div>
       ) : (
         <div className="card"><b>Every man has hit today.</b></div>
+      )}
+
+      {goals.length > 0 && (
+        <>
+          <h3>Goal tests</h3>
+          {goals.some((g) => g.week === 6 && !g.confirmed) && <p className="small">Confirm each man's Day 42 result once you've seen it. An admin confirms yours.</p>}
+          <SquadGoalTable rows={goals} names={new Map(board.map((m) => [m.userId, m.name]))} me={userId} captainOf
+            onConfirm={async (id) => { await confirmGoalTest(id); setGoals(await squadGoals(letter)); }} />
+        </>
       )}
 
       {board.map((m) => {
