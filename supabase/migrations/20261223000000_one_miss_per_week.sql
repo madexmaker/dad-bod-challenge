@@ -1,5 +1,5 @@
 -- The $100 rule, tightened: at most one miss in each Monday-to-Sunday week (Days 1-7, 8-14, ...),
--- and still never two misses in a row, across weeks too. Six weeks, one miss each: 36 of 42 days, 1,800 reps.
+-- and still never two misses in a row, across weeks too. Six weeks, one miss each: 36 of 42 days.
 create or replace function public.member_stats(p_now timestamptz default now())
 returns table (
   user_id uuid, hits int, misses int, streak int, total_reps int, points int,
