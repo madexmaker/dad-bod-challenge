@@ -11,7 +11,7 @@ export const COPY = {
     'Fuel rules and a squad of 5.',
     'One miss a week. Never two in a row.',
     'No makeups. A missed day is missed.',
-    '36 days, 2,520 reps, and your $100 comes back.',
+    'Pick your goal. Hit it, and your $100 comes back.',
   ],
   loading: 'Warming up…',
 
@@ -31,8 +31,9 @@ export const COPY = {
     heading: 'Step up.',
     intro: '42 days. Daily reps that build every two weeks. Nutrition goals to help you excel. A squad that won\'t let you drift. Hold the standard and your $100 comes back.',
     subIntro: 'Every man starts somewhere. This is your Day 0. Be honest about where you are. That\'s where the climb begins.',
-    privacy: 'Your email, age, weight and body fat stay between you and the admins. Your squad sees your name and church. That\'s it.',
-    goalHelper: 'Hit it and you get called up at the Finale. Your $100 rides on showing up every day.',
+    privacy: 'Your email, age, weight and body fat stay between you and the admins. Your squad sees your name, church, check-ins and goal progress.',
+    baselineIntro: 'Pick one. You test it every Sunday, and your captain confirms it on Day 42. Hit it and keep the miss rules, and your $100 comes back.',
+    goalHelper: 'Just for bragging rights. Hit it and you get called up at the Finale.',
     commit: 'I\'m in. 42 days. I won\'t drift, and I won\'t let my squad drift.',
     button: 'Lock it in',
   },
@@ -58,6 +59,7 @@ export const COPY = {
   },
 
   stats: {
+    finalTitle: 'Final results',
     heading: 'The 42',
     sub: 'Every man, every church, one standard.',
     before: (n: number) => `${n} ${n === 1 ? 'man has' : 'men have'} stepped up so far. Who are you bringing?`,
@@ -69,6 +71,7 @@ export const COPY = {
   },
 
   squad: {
+    goalsPrivate: 'Only your squad sees these. Weight shows as pounds lost. Day 42 results go on the final leaderboard.',
     unassigned: 'You\'re in. Your admins are building squads now. Keep posting your check-ins. They all count.',
     forming: (label: string, n: number) => `${label} is forming: ${n} of 3 men. You go live at 3. Keep posting.`,
     live: (label: string, n: number) => `${label}. ${n} of 5 men.`,
@@ -81,7 +84,7 @@ export const COPY = {
 
   me: {
     onTrack: (n: number) => `On track. ${n} more ${n === 1 ? 'day' : 'days'} to bring your $100 home. Don\'t coast.`,
-    kept: 'You\'ve hit 36. Your $100 is coming home. Finish strong.',
+    kept: 'You\'ve hit 36. Now nail your Day 42 test and your $100 comes home.',
     out: 'Out of the money. Not out of the 42. Keep going.',
   },
 };

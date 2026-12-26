@@ -4,10 +4,11 @@ import { EMOJI_FAMILIES, variantsOf } from '../content/emoji';
 import { PHASES } from '../content/program';
 import {
   addComment, deleteComment, leaderboardIndividuals, leaderboardSquads, setSquadEmoji, setSquadName,
-  squadBoard, squadComments, squadFeed, takenEmojis, watchSquad,
+  squadBoard, squadComments, squadFeed, squadGoals, takenEmojis, watchSquad, type SquadGoalRow,
   type BoardRow, type Comment, type Context, type FeedItem, type IndividualRow, type SquadRow,
 } from '../lib/api';
 import { activeFuel, requiredReps } from '../lib/rules';
+import { SquadGoalTable } from './Goal';
 import { Avatar, ErrorLine, Loading, SquadDot, squadLabel, usePhotos, useSquadColors } from '../ui';
 
 interface Props {
@@ -41,6 +42,7 @@ function MySquad({ ctx, userId, onSquadChanged }: Props) {
   const [board, setBoard] = useState<BoardRow[] | null>(null);
   const [feed, setFeed] = useState<FeedItem[]>([]);
   const [comments, setComments] = useState<Comment[]>([]);
+  const [goals, setGoals] = useState<SquadGoalRow[]>([]);
   const [error, setError] = useState<string | null>(null);
   const colors = useSquadColors();
   const pics = usePhotos();
@@ -48,10 +50,11 @@ function MySquad({ ctx, userId, onSquadChanged }: Props) {
   const load = useCallback(async () => {
     if (!letter) return;
     try {
-      const [b, f, c] = await Promise.all([squadBoard(letter), squadFeed(letter), squadComments(letter)]);
+      const [b, f, c, g] = await Promise.all([squadBoard(letter), squadFeed(letter), squadComments(letter), squadGoals(letter).catch(() => [])]);
       setBoard(b);
       setFeed(f);
       setComments(c);
+      setGoals(g);
     } catch (err) {
       setError((err as Error).message);
     }
@@ -103,6 +106,14 @@ function MySquad({ ctx, userId, onSquadChanged }: Props) {
           ))}
         </tbody>
       </table>
+
+      {goals.some((g) => g.week > 0) && (
+        <>
+          <h3>Goal tests</h3>
+          <SquadGoalTable rows={goals} names={names} me={userId} />
+          <p className="helper">{COPY.squad.goalsPrivate}</p>
+        </>
+      )}
 
       <h3>Feed</h3>
       {feed.length === 0 && <p className="muted">No check-ins yet. Be the first.</p>}

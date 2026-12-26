@@ -7,6 +7,8 @@ import {
 } from '../lib/rules';
 import { ErrorLine, formatDate, TopBar } from '../ui';
 import { InstallNudge } from './InstallCard';
+import { GoalProgress } from './Goal';
+import { testWeekFor, type GoalType } from '../content/goals';
 
 interface Props {
   today: string;
@@ -14,6 +16,8 @@ interface Props {
   timeZone: string;
   checkins: StoredCheckin[];
   onPosted: (c: StoredCheckin) => void;
+  goalType: GoalType | null;
+  goalTarget: number | null;
 }
 
 const repLabel = Object.fromEntries(PHASES.map((p) => [p.rep.key, p.rep.label]));
@@ -25,7 +29,7 @@ export function resultLine(c: StoredCheckin): string {
   return COPY.today.postedLate;
 }
 
-export function Today({ today, startDate, timeZone, checkins, onPosted }: Props) {
+export function Today({ today, startDate, timeZone, checkins, onPosted, goalType, goalTarget }: Props) {
   const phase = challengePhase(today, startDate);
   const stats = useMemo(() => computeStats(checkins, startDate, today, timeZone), [checkins, startDate, today, timeZone]);
   const existing = checkins.find((c) => c.date === today) ?? null;
@@ -66,6 +70,7 @@ export function Today({ today, startDate, timeZone, checkins, onPosted }: Props)
           <div className="tile"><div className="big">{stats.hits}</div><div className="lbl">days hit</div></div>
           <div className="tile"><div className="big">{stats.totalReps.toLocaleString()}</div><div className="lbl">total reps</div></div>
         </div>
+        {goalType && goalTarget && <GoalProgress type={goalType} target={goalTarget} day={43} />}
       </main>
     );
   }
@@ -127,6 +132,8 @@ export function Today({ today, startDate, timeZone, checkins, onPosted }: Props)
       ) : stats.weekMissUsed ? (
         <p className="t2-alert">{COPY.today.weekMissUsed}</p>
       ) : null}
+
+      {goalType && goalTarget && testWeekFor(day) != null && <GoalProgress type={goalType} target={goalTarget} day={day} compact />}
 
       <section className="t2-body" aria-labelledby="t2-body">
         <div className="t2-label" id="t2-body"><span>Body</span><span className="gold">{COPY.today.countsTag}</span></div>

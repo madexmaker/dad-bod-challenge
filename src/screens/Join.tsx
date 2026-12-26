@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { COPY } from '../content/copy';
-import { join } from '../lib/api';
+import { join, setGoal } from '../lib/api';
+import { checkGoal, emptyGoal, GoalFields, type GoalDraft } from './Goal';
 import { ErrorLine } from '../ui';
 
 interface Props {
@@ -31,6 +32,7 @@ export function validateJoin(f: {
 
 export function Join({ defaultEmail, defaultName = '', onJoined }: Props) {
   const [f, setF] = useState({ name: defaultName.slice(0, 40), email: defaultEmail, church: '', age: '', weight: '', bodyFat: '', goal: '', commit: false });
+  const [goal, setGoalDraft] = useState<GoalDraft>(emptyGoal);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const t = COPY.join;
@@ -39,15 +41,17 @@ export function Join({ defaultEmail, defaultName = '', onJoined }: Props) {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    const problem = validateJoin(f);
+    const g = checkGoal(goal, f.weight);
+    const problem = validateJoin(f) ?? ('error' in g ? g.error : null);
     setError(problem);
-    if (problem) return;
+    if (problem || 'error' in g) return;
     setBusy(true);
     try {
       await join({
         name: f.name.trim(), email: f.email.trim(), church: f.church.trim(), age: Number(f.age),
         weight: Number(f.weight), bodyFat: f.bodyFat.trim() ? Number(f.bodyFat) : null, goal: f.goal.trim(),
       });
+      await setGoal(g.type, g.target, g.baseline);
       onJoined();
     } catch (err) {
       setError((err as Error).message);
@@ -77,6 +81,9 @@ export function Join({ defaultEmail, defaultName = '', onJoined }: Props) {
         <label className="field"><span>Body fat % <span className="muted small">(optional)</span></span>
           <input type="number" inputMode="decimal" min={3} max={70} value={f.bodyFat} onChange={set('bodyFat')} /></label>
         <p className="helper">{t.privacy}</p>
+        <h3>Your $100 goal</h3>
+        <p className="small">{t.baselineIntro}</p>
+        <GoalFields value={goal} onChange={setGoalDraft} weightFromForm />
         <label className="field"><span>Name your stretch goal <span className="muted small">(optional)</span></span>
           <input type="text" maxLength={80} value={f.goal} onChange={set('goal')} />
           <p className="helper">{t.goalHelper}</p></label>

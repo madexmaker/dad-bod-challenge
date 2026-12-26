@@ -132,7 +132,7 @@ function Main({ user, setUser, ctx, setCtx }: MainProps) {
       {current !== 'today' && <Header today={ctx.today} startDate={ctx.startDate} />}
       <ErrorLine error={error} />
       {current === 'today' && (
-        <Today today={ctx.today} startDate={ctx.startDate} timeZone={ctx.timeZone} checkins={checkins}
+        <Today goalType={profile?.goalType ?? null} goalTarget={profile?.goalTarget ?? null} today={ctx.today} startDate={ctx.startDate} timeZone={ctx.timeZone} checkins={checkins}
           onPosted={(c) => setCheckins((prev) => [...prev.filter((x) => x.date !== c.date), c])} />
       )}
       {current === 'squad' && <Squad ctx={ctx} userId={user.id} onSquadChanged={refresh} />}
@@ -141,7 +141,7 @@ function Main({ user, setUser, ctx, setCtx }: MainProps) {
         <Me userId={user.id} today={ctx.today} startDate={ctx.startDate} timeZone={ctx.timeZone} checkins={checkins}
           profile={profile} onProfile={setProfile} />
       )}
-      {current === 'captain' && <Captain ctx={ctx} />}
+      {current === 'captain' && <Captain ctx={ctx} userId={user.id} />}
       {current === 'admin' && <Admin ctx={ctx} onChanged={refresh} />}
       {current === 'join' && <Join defaultEmail={user.email ?? ''} defaultName={(user.user_metadata?.full_name as string | undefined) ?? ''} onJoined={refresh} />}
       <div className="tabs">
