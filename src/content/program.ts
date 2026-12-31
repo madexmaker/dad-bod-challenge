@@ -4,6 +4,9 @@ export const CHALLENGE_DAYS = 42;
 export const HIT_CUTOFF_HOUR = 21; // 9:00 pm local
 export const HITS_TO_KEEP_100 = 36;
 export const MISSES_ALLOWED = CHALLENGE_DAYS - HITS_TO_KEEP_100; // 6
+// Men pay their $100 here. An admin marks them paid in the app.
+export const PAY_URL = 'https://www.paypal.com/ncp/payment/PLB-ETL8CC47NJSM';
+
 export const REPS_PER_SET = 35;
 // All 42 days is 2,940 reps. One miss a week (35, 35, 70, 70, 105, 105) leaves 2,520.
 export const REPS_TO_KEEP_100 = 2520;

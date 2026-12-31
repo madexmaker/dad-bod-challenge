@@ -644,3 +644,14 @@ export async function adminGoals(): Promise<Map<string, AdminGoal>> {
 }
 export const adminSetGoal = (userId: string, type: GoalType, target: number, baseline: number) =>
   rpc<void>('admin_set_goal', { p_user: userId, p_type: type, p_target: target, p_baseline: baseline });
+
+// ---------------------------------------------------------------- the $100 (paid by PayPal, marked by admins)
+
+export async function myPayment(): Promise<string | null> {
+  return (await rpc<string | null>('my_payment', {})) ?? null;
+}
+export async function adminPayments(): Promise<Set<string>> {
+  const rows = await rpc<Record<string, unknown>[]>('admin_payments', {});
+  return new Set((rows ?? []).map((r) => r.user_id as string));
+}
+export const setPaid = (userId: string, paid: boolean) => rpc<void>('set_paid', { p_user: userId, p_paid: paid });

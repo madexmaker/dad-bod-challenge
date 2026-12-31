@@ -8,6 +8,7 @@ import {
 import { ErrorLine, formatDate, TopBar } from '../ui';
 import { InstallNudge } from './InstallCard';
 import { GoalProgress } from './Goal';
+import { PayCard } from './PayCard';
 import { testWeekFor, type GoalType } from '../content/goals';
 
 interface Props {
@@ -59,7 +60,7 @@ export function Today({ today, startDate, timeZone, checkins, onPosted, goalType
   }
   if (phase.kind === 'before') {
     return <main className="t2"><TopBar right={formatDate(today)} /><h2>Day 0.</h2><p className="sub">{COPY.today.before(formatDate(startDate!))}</p>
-      <div className="card"><b>Day 1:</b> {REPS_PER_SET} push-ups. Water is your only drink. Read {readingLabel(readingFor(1))}.</div><InstallNudge /></main>;
+      <div className="card"><b>Day 1:</b> {REPS_PER_SET} push-ups. Water is your only drink. Read {readingLabel(readingFor(1))}.</div><PayCard /><InstallNudge /></main>;
   }
   if (phase.kind === 'done') {
     return (

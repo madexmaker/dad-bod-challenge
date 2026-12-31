@@ -4,6 +4,7 @@ import { HITS_TO_KEEP_100, REPS_TO_KEEP_100 } from '../content/program';
 import { disablePush, enablePush, getMuted, photoUrl, pushState, setMuted, signOut, updateGoal, type Profile, type PushState, type StoredCheckin } from '../lib/api';
 import { activeFuel, computeStats, dayNumber } from '../lib/rules';
 import { GoalProgress, GoalSetup } from './Goal';
+import { PayCard } from './PayCard';
 import { Avatar, ErrorLine, Loading, useSquadColors } from '../ui';
 import { PhotoSheet } from './PhotoSheet';
 import { InstallCard } from './InstallCard';
@@ -64,6 +65,8 @@ export function Me({ userId, today, startDate, timeZone, checkins, profile, onPr
           onClose={() => setEditing(false)} onDone={(v) => { onProfile({ ...profile, photoV: v }); setEditing(false); }} />
       )}
       <p className="callout" data-label={s.outOfTheMoney ? 'Heads up' : 'Your $100'}>{status}</p>
+
+      <PayCard />
 
       {profile.goalType && profile.goalTarget
         ? <GoalProgress type={profile.goalType} target={profile.goalTarget} day={startDate ? dayNumber(today, startDate) : null} />

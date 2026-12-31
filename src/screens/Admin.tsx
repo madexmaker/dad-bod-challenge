@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  addAdmin, adminGoals, adminRoster, adminSetGoal, type AdminGoal, allSquads, assignSquad, changeAdmin, listAdmins, refreshSquadColors, removeAdmin, removePhoto, setCaptain, setSquadColor, setStartDate,
+  addAdmin, adminGoals, adminPayments, setPaid, adminRoster, adminSetGoal, type AdminGoal, allSquads, assignSquad, changeAdmin, listAdmins, refreshSquadColors, removeAdmin, removePhoto, setCaptain, setSquadColor, setStartDate,
   type SquadInfo,
   type AdminEntry, type Context, type RosterRow,
 } from '../lib/api';
@@ -16,6 +16,7 @@ export function Admin({ ctx, onChanged }: { ctx: Context; onChanged: () => void 
   const [squads, setSquads] = useState<SquadInfo[]>([]);
   const [goals, setGoals] = useState<Map<string, AdminGoal>>(new Map());
   const [fixing, setFixing] = useState<RosterRow | null>(null);
+  const [paid, setPaidSet] = useState<Set<string>>(new Set());
   const pics = usePhotos();
   const colorOf = new Map(squads.filter((q) => q.color).map((q) => [q.letter, q.color as string]));
   const [error, setError] = useState<string | null>(null);
@@ -23,7 +24,9 @@ export function Admin({ ctx, onChanged }: { ctx: Context; onChanged: () => void 
 
   const load = useCallback(async () => {
     try {
-      const [r, s, g] = await Promise.all([adminRoster(), allSquads(), adminGoals().catch(() => new Map<string, AdminGoal>())]);
+      const [r, s, g, p] = await Promise.all([adminRoster(), allSquads(), adminGoals().catch(() => new Map<string, AdminGoal>()),
+        adminPayments().catch(() => new Set<string>())]);
+      setPaidSet(p);
       setRoster(r);
       setSquads(s);
       setGoals(g);
@@ -100,6 +103,7 @@ export function Admin({ ctx, onChanged }: { ctx: Context; onChanged: () => void 
       </div>
 
       <h3>All men ({roster.length})</h3>
+      <p className="small">{roster.filter((r) => paid.has(r.userId)).length} of {roster.length} paid. Mark each man paid once his $100 shows up in PayPal.</p>
       {unassigned > 0 && <div className="card warn">{unassigned} {unassigned === 1 ? 'man needs' : 'men need'} a squad.</div>}
       <div className="scroll-x">
         <table className="admin-table">
@@ -118,6 +122,12 @@ export function Admin({ ctx, onChanged }: { ctx: Context; onChanged: () => void 
                         <span className={goals.get(r.userId) ? '' : 'muted'}>{goals.get(r.userId) ? targetText(goals.get(r.userId)!.goalType, goals.get(r.userId)!.goalTarget) : 'No goal'}</span>
                         <div><button type="button" className="linkbtn small" style={{ minHeight: 32, padding: 0 }} onClick={() => setFixing(r)}>
                           {goals.get(r.userId) ? 'Fix goal' : 'Set goal'}</button></div>
+                      </div>
+                      <div style={{ marginTop: 4 }}>
+                  <button type="button" className={`pill paid-toggle${paid.has(r.userId) ? ' on' : ''}`} aria-pressed={paid.has(r.userId)}
+                    onClick={() => (paid.has(r.userId) ? window.confirm(`Mark ${r.name} as not paid?`) : true)
+                      && run(() => setPaid(r.userId, !paid.has(r.userId)), paid.has(r.userId) ? `${r.name} marked not paid.` : `${r.name} marked paid.`)}>
+                    {paid.has(r.userId) ? 'Paid ✓' : 'Mark paid'}</button>
                       </div>
                       {pics.get(r.userId)?.includes('/avatars/') && (
                         <button type="button" className="linkbtn small" style={{ minHeight: 32, padding: 0 }}

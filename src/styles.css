@@ -349,3 +349,11 @@ img.avatar { object-fit: cover; display: block; }
 .goal-row .btn { margin-top: 10px; }
 table.board.final { margin-bottom: 14px; }
 .nowrap { white-space: nowrap; }
+
+/* ---------- the $100 ---------- */
+.pay-card h3 { margin-top: 0; }
+.pay-card .btn { display: flex; align-items: center; justify-content: center; text-decoration: none; margin-top: 12px; }
+.pay-ok { color: var(--muted); font-size: 15px; margin: 4px 0 14px; }
+.pay-ok span { color: var(--ink); font-weight: 800; }
+.paid-toggle { cursor: pointer; font: inherit; font-size: 12px; white-space: nowrap; background: transparent; }
+.paid-toggle.on { background: var(--ink); color: #0a0a0a; border-color: var(--ink); }
