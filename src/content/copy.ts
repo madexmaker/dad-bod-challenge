@@ -60,8 +60,8 @@ export const COPY = {
 
   pay: {
     heading: 'Pay your $100',
-    body: 'Pay $100 through PayPal, with a PayPal account or a card. An admin marks you paid once it arrives, usually within a day.',
-    rule: 'Hit your goal and keep the miss rules, and it comes back after Day 42. If not, it goes to a local charity.',
+    body: 'Pay $104 through PayPal, with a PayPal account or a card: your $100 plus $4 to cover PayPal\'s fee. An admin marks you paid once it arrives, usually within a day.',
+    rule: 'Hit your goal and keep the miss rules, and your $100 comes back after Day 42. If not, it goes to a local charity.',
     button: 'Pay with PayPal',
     paid: 'Your $100 is in. Now go earn it back.',
   },
