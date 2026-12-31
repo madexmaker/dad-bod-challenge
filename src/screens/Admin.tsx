@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  addAdmin, adminRoster, allSquads, assignSquad, changeAdmin, listAdmins, refreshSquadColors, removeAdmin, removePhoto, setCaptain, setSquadColor, setStartDate,
+  addAdmin, adminGoals, adminRoster, adminSetGoal, type AdminGoal, allSquads, assignSquad, changeAdmin, listAdmins, refreshSquadColors, removeAdmin, removePhoto, setCaptain, setSquadColor, setStartDate,
   type SquadInfo,
   type AdminEntry, type Context, type RosterRow,
 } from '../lib/api';
+import { AdminGoalSheet } from './Goal';
+import { targetText } from '../content/goals';
 import { Avatar, ErrorLine, formatDate, Loading, SQUAD_COLORS, SquadDot, squadLabel, usePhotos } from '../ui';
 
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
@@ -12,6 +14,8 @@ const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 export function Admin({ ctx, onChanged }: { ctx: Context; onChanged: () => void }) {
   const [roster, setRoster] = useState<RosterRow[] | null>(null);
   const [squads, setSquads] = useState<SquadInfo[]>([]);
+  const [goals, setGoals] = useState<Map<string, AdminGoal>>(new Map());
+  const [fixing, setFixing] = useState<RosterRow | null>(null);
   const pics = usePhotos();
   const colorOf = new Map(squads.filter((q) => q.color).map((q) => [q.letter, q.color as string]));
   const [error, setError] = useState<string | null>(null);
@@ -19,9 +23,10 @@ export function Admin({ ctx, onChanged }: { ctx: Context; onChanged: () => void 
 
   const load = useCallback(async () => {
     try {
-      const [r, s] = await Promise.all([adminRoster(), allSquads()]);
+      const [r, s, g] = await Promise.all([adminRoster(), allSquads(), adminGoals().catch(() => new Map<string, AdminGoal>())]);
       setRoster(r);
       setSquads(s);
+      setGoals(g);
     } catch (err) {
       setError((err as Error).message);
     }
@@ -109,6 +114,11 @@ export function Admin({ ctx, onChanged }: { ctx: Context; onChanged: () => void 
                     <Avatar name={r.name} color={r.squad ? colorOf.get(r.squad) : null} photo={pics.get(r.userId)} size={32} />
                     <div>
                       <b>{r.name}</b>{r.isCaptain && ' (Captain)'}{r.isAdmin && ' (Admin)'}<div className="small muted">{r.church}</div>
+                      <div className="small">
+                        <span className={goals.get(r.userId) ? '' : 'muted'}>{goals.get(r.userId) ? targetText(goals.get(r.userId)!.goalType, goals.get(r.userId)!.goalTarget) : 'No goal'}</span>
+                        <div><button type="button" className="linkbtn small" style={{ minHeight: 32, padding: 0 }} onClick={() => setFixing(r)}>
+                          {goals.get(r.userId) ? 'Fix goal' : 'Set goal'}</button></div>
+                      </div>
                       {pics.get(r.userId)?.includes('/avatars/') && (
                         <button type="button" className="linkbtn small" style={{ minHeight: 32, padding: 0 }}
                           onClick={() => window.confirm(`Remove ${r.name}'s photo?`) && run(() => removePhoto(r.userId, versionOf(pics.get(r.userId)!)), 'Photo removed.')}>
@@ -145,6 +155,14 @@ export function Admin({ ctx, onChanged }: { ctx: Context; onChanged: () => void 
           </tbody>
         </table>
       </div>
+      {fixing && (
+        <AdminGoalSheet name={fixing.name} current={goals.get(fixing.userId) ?? null} onClose={() => setFixing(null)}
+          onSave={async (type, target, baseline) => {
+            await adminSetGoal(fixing.userId, type, target, baseline);
+            setNote(`${fixing.name}'s goal saved.`);
+            await load();
+          }} />
+      )}
       <button className="btn secondary" style={{ marginTop: 12 }} onClick={async () => {
         const emails = roster.map((r) => r.email).filter(Boolean).join(', ');
         await navigator.clipboard.writeText(emails);

@@ -633,3 +633,14 @@ export async function finalGoalBoard(): Promise<FinalGoalRow[]> {
     goalTarget: Number(r.goal_target), gain: Number(r.gain), met: Boolean(r.met), kept100: Boolean(r.kept_100),
   }));
 }
+
+export interface AdminGoal { userId: string; goalType: GoalType; goalTarget: number; baseline: number | null }
+export async function adminGoals(): Promise<Map<string, AdminGoal>> {
+  const rows = await rpc<Record<string, unknown>[]>('admin_goals', {});
+  return new Map((rows ?? []).map((r) => [r.user_id as string, {
+    userId: r.user_id as string, goalType: r.goal_type as GoalType, goalTarget: Number(r.goal_target),
+    baseline: r.baseline == null ? null : Number(r.baseline),
+  }]));
+}
+export const adminSetGoal = (userId: string, type: GoalType, target: number, baseline: number) =>
+  rpc<void>('admin_set_goal', { p_user: userId, p_type: type, p_target: target, p_baseline: baseline });

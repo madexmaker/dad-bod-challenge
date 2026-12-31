@@ -66,3 +66,14 @@ select t.as_db();
 update challenge set start_date = (select start_date from saved_start);
 delete from goal_tests; update members set goal_type = null, goal_target = null;
 drop function t.set_day(int);
+
+-- Admins read and fix goals.
+select t.as_user('12');
+select t.fails($$select * from admin_goals()$$, 'a man cannot list everyone''s goals');
+select t.fails($$select admin_set_goal(t.uid('13'), 'weight', 8, 200)$$, 'a man cannot fix another man''s goal');
+select t.as_user('1');
+select admin_set_goal(t.uid('13'), 'mile', 90, 620);
+select t.ok((select goal_type = 'mile' and goal_target = 90 and baseline = 620 from admin_goals() where user_id = t.uid('13')),
+  'an admin fixes a goal and its Day 0 number');
+select t.as_db();
+delete from goal_tests; update members set goal_type = null, goal_target = null;

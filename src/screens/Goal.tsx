@@ -205,3 +205,41 @@ export function SquadGoalTable({ rows, names, me, captainOf, onConfirm }: {
     </div>
   );
 }
+
+/** Admins fix a man's goal any time: type, Day 0 number and target. */
+export function AdminGoalSheet({ name, current, onClose, onSave }: {
+  name: string;
+  current: { goalType: GoalType; goalTarget: number; baseline: number | null } | null;
+  onClose: () => void;
+  onSave: (type: GoalType, target: number, baseline: number) => Promise<void>;
+}) {
+  const [g, setG] = useState<GoalDraft>(current ? {
+    type: current.goalType,
+    baseline: current.baseline == null ? '' : current.goalType === 'mile' ? mmss(current.baseline) : String(current.baseline),
+    target: current.goalType === 'mile' ? mmss(current.goalTarget) : String(current.goalTarget),
+  } : emptyGoal);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  async function save() {
+    const c = checkGoal(g);
+    if ('error' in c) { setError(c.error); return; }
+    setBusy(true); setError(null);
+    try { await onSave(c.type, c.target, c.baseline); onClose(); }
+    catch (e) { setError((e as Error).message); }
+    finally { setBusy(false); }
+  }
+  return (
+    <div className="sheet-backdrop" onClick={onClose}>
+      <div className="sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={`Fix ${name}'s goal`}>
+        <h3 style={{ marginTop: 0 }}>{name}'s goal</h3>
+        <p className="small muted">{current ? `Now: ${targetText(current.goalType, current.goalTarget)}${current.baseline != null ? `, Day 0 ${valueText(current.goalType, current.baseline)}` : ''}.` : 'No goal set yet.'} Weekly results he's already logged stay.</p>
+        <GoalFields value={g} onChange={setG} />
+        <ErrorLine error={error} />
+        <div className="row" style={{ gap: 10 }}>
+          <button className="btn" onClick={save} disabled={busy}>Save goal</button>
+          <button className="btn secondary" onClick={onClose}>Cancel</button>
+        </div>
+      </div>
+    </div>
+  );
+}
